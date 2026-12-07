@@ -1,0 +1,11 @@
+# Training dependencies (not needed by the backend container).
+# TODO: pin versions when training starts.
+numpy
+pillow
+opencv-python-headless
+scikit-image
+scikit-learn
+onnx
+onnxruntime
+matplotlib
+# torch / torchvision: install the CPU or CUDA build that fits your machine
