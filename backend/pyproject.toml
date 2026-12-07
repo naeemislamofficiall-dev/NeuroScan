@@ -5,7 +5,7 @@ target-version = ["py311"]
 [tool.ruff]
 line-length = 100
 target-version = "py311"
-extend-exclude = ["alembic/versions"]
+extend-exclude = ["alembic/versions", "*.ipynb"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "S", "T20", "PL"]
@@ -14,6 +14,8 @@ ignore = ["B008", "PLR0913", "PLR2004"]
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["S101", "S105", "S106", "PLR2004"]
 "scripts/*" = ["T201"]
+"../ml/tests/*" = ["S101", "PLR2004"]
+"../ml/src/*" = ["S311"]  # seeded shuffling for ML, not security
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
