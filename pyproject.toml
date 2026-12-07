@@ -1,0 +1,5 @@
+# Shared formatter settings for backend/ and ml/. Ruff settings live in backend/pyproject.toml.
+[tool.black]
+line-length = 100
+target-version = ["py311"]
+extend-exclude = "(\\.venv|node_modules|alembic/versions)"

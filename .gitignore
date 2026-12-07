@@ -1,0 +1,38 @@
+# secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# node
+node_modules/
+.next/
+frontend/test-results/
+frontend/playwright-report/
+*.tsbuildinfo
+
+# data and models (never in git)
+storage/*
+!storage/.gitkeep
+ml/data/
+ml/models/*
+!ml/models/.gitkeep
+*.onnx
+*.pt
+*.dcm
+*.nii
+*.nii.gz
+
+# os / editor
+.DS_Store
+.vscode/
+.idea/
