@@ -1,0 +1,37 @@
+@import "@fontsource-variable/inter";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: 40 20% 98%;
+  --foreground: 222 30% 14%;
+  --surface: 0 0% 100%;
+  --border: 220 14% 86%;
+  --muted: 220 14% 94%;
+  --muted-foreground: 220 10% 38%;
+  --primary: 218 80% 28%;
+  --primary-foreground: 0 0% 100%;
+  --warning: 38 95% 50%;
+  --warning-foreground: 30 80% 14%;
+  --danger: 0 72% 45%;
+  --danger-foreground: 0 0% 100%;
+  --success: 142 60% 28%;
+  --success-foreground: 0 0% 100%;
+  --info: 210 80% 40%;
+  --info-foreground: 0 0% 100%;
+  --viewer: 222 25% 8%;
+  --ring: 218 90% 55%;
+}
+
+body {
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+  font-size: 0.875rem;
+  line-height: 1.5rem;
+}
+
+:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
