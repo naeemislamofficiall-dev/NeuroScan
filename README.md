@@ -70,20 +70,30 @@ deployment/ Dockerfiles, backup    storage/    uploads, overlays, PDFs (gitignor
 Use "Tumor suspected", "AI suggestion: Possible Glioma", "No tumor suspected by AI". Say
 "model score", not "probability". A test fails the build if forbidden phrases appear.
 
-## Mock mode
+## AI model
 
-`PREDICTOR_BACKEND=mock` (default) uses a fake predictor. The frontend shows sample data
-(with a banner) for every endpoint that still returns `501`, so you can click through
-New Scan -> Result before the backend exists. Put `classifier_v1.onnx` in `ml/models/` and set
-`PREDICTOR_BACKEND=onnx` to use a real model.
+`PREDICTOR_BACKEND=mock` (default) uses a fake predictor that ignores the image content. Never
+use it for real decisions. To use the trained model, put `classifier_v1.onnx` in `ml/models/`
+(see `ml/README.md` to train it on Colab) and set in `.env`:
+
+```
+PREDICTOR_BACKEND=onnx
+MODEL_PATH=/app/ml/models/classifier_v1.onnx
+MODEL_VERSION=classifier_v1
+```
+
+Then restart the backend. The result page shows the model version, so you can see which one ran.
+Evaluation numbers and their limits: `docs/evaluation-report.md`.
+
+Patients, scan upload, analysis, protected image/heatmap files, review, re-analyze and the
+dashboard use the real backend. The frontend still shows sample data (with a banner) for
+endpoints that return `501`.
 
 ## Stubs and TODOs
 
-- Backend: every endpoint except `/auth/*` returns `501` (patients, scans, reports, users,
-  audit, dashboard). `services/report_service.py` (PDF) is a stub.
-- ML: `dataset.py`, `train_classifier.py`, `evaluate.py`, `export_onnx.py`, `gradcam.py` are stubs.
-  The ONNX predictor returns no heatmap yet.
-- Frontend: non-auth data comes from `src/lib/mock/` until each endpoint is built.
+- Backend `501`: reports (list, download, generate PDF), admin users, audit log. `report_service.py` is a stub.
+- Backend TODO: duplicate patient warning, duplicate file warning.
+- ML: the exported ONNX returns scores only, so there is no heatmap yet. `gradcam.py` is a stub.
 - Search for `TODO` to find the rest.
 
 ## Known limitations
