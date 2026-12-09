@@ -50,8 +50,13 @@ def _role_label(route: APIRoute) -> str:
     return "All" if len(roles) == 3 else " / ".join(r.capitalize() for r in roles)
 
 
+STUB_PREFIXES = ("/api/admin", "/api/reports")
+STUB_PATHS = {"/api/scans/{scan_id}/report"}
+
+
 def _status(route: APIRoute) -> str:
-    return "implemented" if route.path.startswith("/api/auth") else "501"
+    stub = route.path.startswith(STUB_PREFIXES) or route.path in STUB_PATHS
+    return "501" if stub else "implemented"
 
 
 def build() -> str:

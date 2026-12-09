@@ -30,7 +30,7 @@ function grayPng(): Buffer {
   ]);
 }
 
-test("New Scan to Result with sample data", async ({ page }) => {
+test("New Scan to Result with the real backend", async ({ page }) => {
   await page.goto("/login");
   await page.getByLabel("Email").fill(EMAIL);
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
@@ -38,7 +38,14 @@ test("New Scan to Result with sample data", async ({ page }) => {
   await expect(page).toHaveURL(/\/dashboard/);
 
   await page.goto("/scans/new");
-  await page.getByRole("button", { name: "Select" }).first().click();
+  await page.getByRole("button", { name: "+ New Patient" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.locator("#pf-name").fill("E2E Patient");
+  await dialog.locator("#pf-age").fill("41");
+  await dialog.locator("#pf-gender").selectOption("female");
+  await dialog.locator('button[type="submit"]').click();
+
+  await expect(page.getByText("E2E Patient (NC-").first()).toBeVisible();
   await page.getByRole("button", { name: "Next" }).click();
   await page.locator('input[type="file"]').setInputFiles({
     name: "sample.png",
@@ -54,4 +61,5 @@ test("New Scan to Result with sample data", async ({ page }) => {
   await expect(
     page.getByText("Decision support tool only", { exact: false }).first(),
   ).toBeVisible();
+  await expect(page.locator('img[src^="/api/scans/"]').first()).toBeVisible();
 });
