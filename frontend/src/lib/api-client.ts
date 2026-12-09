@@ -173,9 +173,13 @@ export const apiClient = {
     request<Page<AuditLogOut>>("GET", "/admin/audit", { query }),
 };
 
+function isMockScan(scanId: string): boolean {
+  return isMockActive() && getState().scans.some((scan) => scan.id === scanId);
+}
+
 /** Protected image URL. Real URLs need the session cookie, so they are never public. */
 export function imageUrl(scanId: string, kind: ImageKind): string {
-  return isMockActive() ? mockImage(kind, scanId) : `${API_BASE}/scans/${scanId}/${kind}`;
+  return isMockScan(scanId) ? mockImage(kind, scanId) : `${API_BASE}/scans/${scanId}/${kind}`;
 }
 
 function textDataUri(mime: string, text: string): string {

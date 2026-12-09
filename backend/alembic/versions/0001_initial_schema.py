@@ -52,15 +52,9 @@ def upgrade() -> None:
         ),
         sa.PrimaryKeyConstraint("id"),
     )
-    op.create_index(
-        op.f("ix_patients_full_name"), "patients", ["full_name"], unique=False
-    )
-    op.create_index(
-        op.f("ix_patients_is_archived"), "patients", ["is_archived"], unique=False
-    )
-    op.create_index(
-        op.f("ix_patients_patient_code"), "patients", ["patient_code"], unique=True
-    )
+    op.create_index(op.f("ix_patients_full_name"), "patients", ["full_name"], unique=False)
+    op.create_index(op.f("ix_patients_is_archived"), "patients", ["is_archived"], unique=False)
+    op.create_index(op.f("ix_patients_patient_code"), "patients", ["patient_code"], unique=True)
     op.create_table(
         "users",
         sa.Column("full_name", sa.String(length=120), nullable=False),
@@ -120,15 +114,9 @@ def upgrade() -> None:
         ),
         sa.PrimaryKeyConstraint("id"),
     )
-    op.create_index(
-        op.f("ix_audit_logs_action"), "audit_logs", ["action"], unique=False
-    )
-    op.create_index(
-        op.f("ix_audit_logs_created_at"), "audit_logs", ["created_at"], unique=False
-    )
-    op.create_index(
-        op.f("ix_audit_logs_user_id"), "audit_logs", ["user_id"], unique=False
-    )
+    op.create_index(op.f("ix_audit_logs_action"), "audit_logs", ["action"], unique=False)
+    op.create_index(op.f("ix_audit_logs_created_at"), "audit_logs", ["created_at"], unique=False)
+    op.create_index(op.f("ix_audit_logs_user_id"), "audit_logs", ["user_id"], unique=False)
     op.create_table(
         "scans",
         sa.Column("patient_id", sa.Uuid(), nullable=False),
@@ -267,9 +255,7 @@ def upgrade() -> None:
         ),
         sa.PrimaryKeyConstraint("id"),
     )
-    op.create_index(
-        op.f("ix_predictions_scan_id"), "predictions", ["scan_id"], unique=False
-    )
+    op.create_index(op.f("ix_predictions_scan_id"), "predictions", ["scan_id"], unique=False)
     op.create_table(
         "reports",
         sa.Column("scan_id", sa.Uuid(), nullable=False),
