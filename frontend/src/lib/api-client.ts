@@ -32,6 +32,13 @@ const HTTP_NOT_IMPLEMENTED = 501;
 const HTTP_UNAUTHORIZED = 401;
 const HTTP_FORBIDDEN = 403;
 
+/** Endpoints that are really built. They never fall back to sample data. */
+const REAL_PATH_PREFIXES = ["/scans", "/reports", "/patients", "/dashboard", "/admin"];
+
+function isRealPath(path: string): boolean {
+  return REAL_PATH_PREFIXES.some((prefix) => path.startsWith(prefix));
+}
+
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -106,7 +113,7 @@ function answerWithMock<T>(method: string, path: string, options: RequestOptions
 }
 
 async function request<T>(method: string, path: string, options: RequestOptions = {}): Promise<T> {
-  const canMock = options.allowMock !== false;
+  const canMock = options.allowMock !== false && !isRealPath(path);
   let response: Response;
   try {
     response = await fetch(buildUrl(path, toQuery(options.query)), buildInit(method, options.body));
@@ -187,7 +194,6 @@ function textDataUri(mime: string, text: string): string {
 }
 
 export function reportDownloadUrl(reportId: string): string {
-  if (isMockActive()) return textDataUri("text/plain", messages.reports.mockFile);
   return `${API_BASE}/reports/${reportId}/download`;
 }
 

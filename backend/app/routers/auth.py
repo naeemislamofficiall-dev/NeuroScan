@@ -1,10 +1,9 @@
 from typing import Annotated
-
 from fastapi import APIRouter, Depends, Request, Response
-
 from app.core.config import get_settings
 from app.core.errors import ApiError
 from app.core.permissions import DbSession, current_user_any_state, set_session_cookie
+from app.core.rate_limit import check_login_rate
 from app.core.security import hash_password, verify_password
 from app.models import User
 from app.models.enums import AuditAction
@@ -29,6 +28,7 @@ def _locked_message(minutes: int) -> str:
 
 @router.post("/login", response_model=UserOut)
 def login(body: LoginRequest, request: Request, response: Response, db: DbSession) -> User:
+    check_login_rate(audit_service.client_ip(request))
     try:
         user = authenticate(db, body.email, body.password)
     except InvalidCredentialsError as exc:
