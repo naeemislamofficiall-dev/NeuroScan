@@ -1,5 +1,6 @@
 "use client";
 
+import { CalendarDays, ClipboardCheck, TriangleAlert, Users } from "lucide-react";
 import Link from "next/link";
 import { useCallback } from "react";
 import { Button } from "@/components/button";
@@ -12,6 +13,7 @@ import { messages } from "@/constants/messages";
 import { apiClient } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth";
 import { useAsync } from "@/lib/use-async";
+import { formatLongDate } from "@/lib/utils";
 
 const m = messages.dashboard;
 
@@ -27,6 +29,8 @@ export default function DashboardPage() {
   const load = useCallback(() => apiClient.dashboardStats(), []);
   const { data, error, loading, reload } = useAsync(load);
   const isDoctor = user?.role === "radiologist";
+  const today = formatLongDate(new Date());
+  const subtitle = data ? m.subtitle(today, data.pending_review) : today;
 
   const pending = (
     <section aria-labelledby="pending-title">
@@ -63,6 +67,7 @@ export default function DashboardPage() {
     <>
       <PageHeader
         title={greeting(user?.full_name ?? "", isDoctor)}
+        subtitle={subtitle}
         actions={
           <Button asChild size="lg">
             <Link href="/scans/new">{m.newScan}</Link>
@@ -70,10 +75,26 @@ export default function DashboardPage() {
         }
       />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard label={m.statTodayScans} value={data?.todays_scans ?? null} />
-        <StatCard label={m.statPendingReview} value={data?.pending_review ?? null} />
-        <StatCard label={m.statTumorSuspected} value={data?.tumor_suspected_today ?? null} />
-        <StatCard label={m.statTotalPatients} value={data?.total_patients ?? null} />
+        <StatCard label={m.statTodayScans} value={data?.todays_scans ?? null} icon={CalendarDays} />
+        <StatCard
+          label={m.statPendingReview}
+          value={data?.pending_review ?? null}
+          icon={ClipboardCheck}
+          hint={m.statHintPending}
+        />
+        <StatCard
+          label={m.statTumorSuspected}
+          value={data?.tumor_suspected_today ?? null}
+          icon={TriangleAlert}
+          hint={m.statHintTumor}
+          alert
+        />
+        <StatCard
+          label={m.statTotalPatients}
+          value={data?.total_patients ?? null}
+          icon={Users}
+          hint={m.statHintPatients}
+        />
       </div>
       {isDoctor ? pending : recent}
       {isDoctor ? recent : pending}

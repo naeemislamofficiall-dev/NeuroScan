@@ -23,6 +23,18 @@ export function formatDateTime(iso: string): string {
   });
 }
 
+/** Model scores are not calibrated probabilities, so they are never shown as percentages. */
+const SCORE_DECIMALS = 2;
+
 export function formatScore(score: number | null | undefined): string {
-  return score === null || score === undefined ? "-" : `${Math.round(score * 100)}%`;
+  return score === null || score === undefined ? "-" : score.toFixed(SCORE_DECIMALS);
+}
+
+export function formatLongDate(date: Date): string {
+  return date.toLocaleDateString(undefined, {
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
 }
