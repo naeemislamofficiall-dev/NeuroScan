@@ -22,10 +22,11 @@ export function TopBar() {
         <Brain className="h-6 w-6" aria-label={messages.app.logoAlt} />
         <span>{messages.app.name}</span>
       </Link>
-      <div className="flex items-center gap-3" aria-label={messages.topBar.userMenu}>
+      <div className="flex items-center gap-4" aria-label={messages.topBar.userMenu}>
         {user && (
-          <span>
-            {user.full_name} · {messages.roles[user.role]}
+          <span className="text-right leading-tight">
+            <span className="block font-semibold">{user.full_name}</span>
+            <span className="block text-sm">{messages.roles[user.role]}</span>
           </span>
         )}
         <Button variant="secondary" onClick={handleLogout} loading={busy}>

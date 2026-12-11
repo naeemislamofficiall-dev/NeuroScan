@@ -63,6 +63,8 @@ export const messages = {
     users: "User management",
     audit: "Audit log",
     profile: "Profile",
+    clinical: "Clinical",
+    administration: "Administration",
   },
   topBar: {
     logout: "Logout",
@@ -99,6 +101,11 @@ export const messages = {
     pendingReview: "Pending review",
     emptyScans: "No scans yet. Click + New Scan to start.",
     emptyPending: "No scans are waiting for review.",
+    statHintPending: "Needs sign-off",
+    statHintTumor: "AI-flagged cases",
+    statHintPatients: "Active registry",
+    subtitle: (date: string, pending: number) =>
+      `${date} \u00b7 ${pending} ${pending === 1 ? "scan" : "scans"} waiting for review`,
   },
   scanTable: {
     patientId: "Patient ID",
@@ -109,6 +116,9 @@ export const messages = {
     status: "Status",
     action: "Action",
     open: "Open",
+    review: "Review",
+    view: "View",
+    retry: "Retry",
   },
   patients: {
     title: "Patients",

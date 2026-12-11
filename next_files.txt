@@ -1,0 +1,1096 @@
+﻿
+===== frontend/src/components/scan-table.tsx =====
+
+import Link from "next/link";
+import { messages } from "@/constants/messages";
+import type { ScanSummary } from "@/lib/api-types";
+import { formatDate, formatScore } from "@/lib/utils";
+import { Button } from "./button";
+import { DataTable, type Column } from "./data-table";
+import { StatusBadge } from "./status-badge";
+
+const m = messages.scanTable;
+
+const columns: Column<ScanSummary>[] = [
+  { key: "code", header: m.patientId, render: (s) => s.patient_code },
+  { key: "name", header: m.name, render: (s) => s.patient_name },
+  { key: "date", header: m.scanDate, render: (s) => formatDate(s.scan_date) },
+  {
+    key: "ai",
+    header: m.aiResult,
+    render: (s) => (s.detection ? <StatusBadge kind={s.detection} /> : messages.common.none),
+  },
+  { key: "score", header: m.score, render: (s) => formatScore(s.score) },
+  { key: "status", header: m.status, render: (s) => <StatusBadge kind={s.status} /> },
+  {
+    key: "action",
+    header: m.action,
+    render: (s) => (
+      <Button asChild variant="outline">
+        <Link href={`/scans/${s.id}`}>{m.open}</Link>
+      </Button>
+    ),
+  },
+];
+
+interface ScanTableProps {
+  scans: ScanSummary[] | null;
+  loading: boolean;
+  error: string | null;
+  emptyText: string;
+  caption: string;
+  onRetry: () => void;
+}
+
+export function ScanTable({ scans, loading, error, emptyText, caption, onRetry }: ScanTableProps) {
+  return (
+    <DataTable
+      columns={columns}
+      rows={scans}
+      rowKey={(s) => s.id}
+      loading={loading}
+      error={error}
+      emptyText={emptyText}
+      caption={caption}
+      onRetry={onRetry}
+    />
+  );
+}
+
+
+===== frontend/src/components/top-bar.tsx =====
+
+"use client";
+
+import { Brain, LogOut } from "lucide-react";
+import Link from "next/link";
+import { useState } from "react";
+import { messages } from "@/constants/messages";
+import { useAuth } from "@/lib/auth";
+import { Button } from "./button";
+
+export function TopBar() {
+  const { user, logout } = useAuth();
+  const [busy, setBusy] = useState(false);
+
+  async function handleLogout() {
+    setBusy(true);
+    await logout();
+  }
+
+  return (
+    <header className="flex items-center justify-between border-b border-border bg-primary px-4 py-2 text-primary-foreground">
+      <Link href="/dashboard" className="flex items-center gap-2 font-semibold">
+        <Brain className="h-6 w-6" aria-label={messages.app.logoAlt} />
+        <span>{messages.app.name}</span>
+      </Link>
+      <div className="flex items-center gap-3" aria-label={messages.topBar.userMenu}>
+        {user && (
+          <span>
+            {user.full_name} Â· {messages.roles[user.role]}
+          </span>
+        )}
+        <Button variant="secondary" onClick={handleLogout} loading={busy}>
+          <LogOut className="h-4 w-4" aria-hidden />
+          {busy ? messages.topBar.loggingOut : messages.topBar.logout}
+        </Button>
+      </div>
+    </header>
+  );
+}
+
+
+===== frontend/src/components/card.tsx =====
+
+import * as React from "react";
+import { cn } from "@/lib/utils";
+
+export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+  return (
+    <div className={cn("rounded-lg border border-border bg-surface p-4", className)} {...props} />
+  );
+}
+
+export function CardTitle({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
+  return <h2 className={cn("mb-3 text-base font-semibold", className)} {...props} />;
+}
+
+
+===== frontend/src/lib/utils.ts =====
+
+import { clsx, type ClassValue } from "clsx";
+import { twMerge } from "tailwind-merge";
+
+export function cn(...inputs: ClassValue[]): string {
+  return twMerge(clsx(inputs));
+}
+
+export function formatDate(iso: string): string {
+  return new Date(iso).toLocaleDateString(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "2-digit",
+  });
+}
+
+export function formatDateTime(iso: string): string {
+  return new Date(iso).toLocaleString(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+export function formatScore(score: number | null | undefined): string {
+  return score === null || score === undefined ? "-" : `${Math.round(score * 100)}%`;
+}
+
+
+===== frontend/src/lib/api-client.test.ts =====
+
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ApiError, apiClient } from "./api-client";
+import { resetMockStateForTests } from "./mock/store";
+
+function respond(status: number, body: unknown = {}): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+describe("apiClient", () => {
+  beforeEach(() => {
+    window.sessionStorage.clear();
+    resetMockStateForTests();
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("falls back to mock data when a non-auth call returns 501", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(respond(501)));
+    const page = await apiClient.listPatients();
+    expect(page.items.length).toBeGreaterThan(0);
+    expect(page.items[0]).toHaveProperty("patient_code");
+  });
+
+  it("never mocks auth calls", async () => {
+    const error = { error: { code: "invalid_credentials", message: "x", correlation_id: "c" } };
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(respond(401, error)));
+    await expect(apiClient.login("a@b.co", "pw")).rejects.toMatchObject({
+      status: 401,
+      code: "invalid_credentials",
+    });
+  });
+
+  it("turns a processing mock scan into a result", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(respond(501)));
+    const patient = (await apiClient.listPatients()).items[0];
+    const form = new File([new Uint8Array([1])], "a.png");
+    const scan = await apiClient.createScan({
+      patient_id: patient.id,
+      scan_date: "2026-01-01",
+      mri_sequence: "t1",
+      plane: "axial",
+      acknowledge_warnings: false,
+      file: form,
+    });
+    expect(scan.status).toBe("processing");
+    expect(ApiError).toBeDefined();
+  });
+});
+
+
+===== frontend/src/constants/messages.ts =====
+
+/** All UI text. Nothing user-facing is hard-coded in components. */
+
+import { MAX_UPLOAD_MB, MIN_IMAGE_SIDE_PX, PASSWORD_MIN_LENGTH } from "./app-config";
+
+export const messages = {
+  app: {
+    name: "NeuroCare Screening Support",
+    shortName: "NeuroCare",
+    logoAlt: "NeuroCare logo",
+    disclaimer: "Decision support tool only. Not a substitute for professional medical judgment.",
+    skipToContent: "Skip to main content",
+    mockNotice: "Showing sample data. This part of the backend is not built yet.",
+  },
+  common: {
+    loading: "Loading...",
+    retry: "Retry",
+    cancel: "Cancel",
+    back: "Back",
+    next: "Next",
+    save: "Save",
+    close: "Close",
+    confirm: "Confirm",
+    search: "Search",
+    actions: "Action",
+    view: "View",
+    edit: "Edit",
+    download: "Download",
+    previous: "Previous",
+    optional: "optional",
+    required: "required",
+    none: "-",
+    all: "All",
+    from: "From",
+    to: "To",
+    saving: "Saving...",
+    pageOf: (page: number, pages: number) => `Page ${page} of ${pages}`,
+    totalItems: (total: number) => `${total} total`,
+    showPassword: "Show password",
+    hidePassword: "Hide password",
+    modelScore: "Model score",
+    pagination: "Pagination",
+  },
+  errors: {
+    generic: "Something went wrong. Please try again.",
+    network: "Cannot reach the server. Check your connection and try again.",
+    sessionExpired: "Session expired. Please log in again.",
+    forbidden: "You do not have permission to do this.",
+    loadFailed: "Could not load this information.",
+    saveFailed: "Could not save your changes.",
+    invalidInput: "Please check the highlighted fields.",
+  },
+  roles: {
+    admin: "Admin",
+    technician: "Technician",
+    radiologist: "Radiologist",
+  },
+  nav: {
+    label: "Main navigation",
+    dashboard: "Dashboard",
+    patients: "Patients",
+    newScan: "New Scan",
+    reports: "Reports",
+    users: "User management",
+    audit: "Audit log",
+    profile: "Profile",
+  },
+  topBar: {
+    logout: "Logout",
+    loggingOut: "Logging out...",
+    userMenu: "Signed in user",
+  },
+  login: {
+    title: "Log in",
+    email: "Email",
+    emailPlaceholder: "name@hospital.org",
+    password: "Password",
+    submit: "Login",
+    submitting: "Logging in...",
+    forgot: "Forgot password? Contact your admin.",
+    invalid: "Email or password is incorrect.",
+    locked: (minutes: number) =>
+      `Too many failed attempts. This account is locked for ${minutes} minutes.`,
+    lockedGeneric: "Too many failed attempts. Please try again later.",
+    sessionExpired: "Session expired. Please log in again.",
+    checking: "Checking your session...",
+  },
+  dashboard: {
+    title: "Dashboard",
+    greeting: (part: string, name: string) => `Good ${part}, ${name}`,
+    morning: "morning",
+    afternoon: "afternoon",
+    evening: "evening",
+    statTodayScans: "Today's scans",
+    statPendingReview: "Pending review",
+    statTumorSuspected: "Tumor suspected (today)",
+    statTotalPatients: "Total patients",
+    newScan: "+ New Scan",
+    recentScans: "Recent scans",
+    pendingReview: "Pending review",
+    emptyScans: "No scans yet. Click + New Scan to start.",
+    emptyPending: "No scans are waiting for review.",
+  },
+  scanTable: {
+    patientId: "Patient ID",
+    name: "Name",
+    scanDate: "Scan date",
+    aiResult: "AI result",
+    score: "Model score",
+    status: "Status",
+    action: "Action",
+    open: "Open",
+  },
+  patients: {
+    title: "Patients",
+    newPatient: "+ New Patient",
+    searchLabel: "Search patients",
+    searchPlaceholder: "Search by name, ID or phone",
+    searchHint: (min: number) => `Type at least ${min} characters to search.`,
+    gender: "Gender",
+    dateFrom: "Last scan from",
+    dateTo: "Last scan to",
+    colId: "Patient ID",
+    colName: "Name",
+    colAge: "Age",
+    colGender: "Gender",
+    colLastScan: "Last scan",
+    colTotalScans: "Total scans",
+    colAction: "Action",
+    empty: "No patients found.",
+    open: "Open",
+    modalTitle: "New patient",
+    fullName: "Full name",
+    age: "Age",
+    phone: "Phone",
+    referringDoctor: "Referring doctor",
+    notes: "Notes",
+    create: "Create patient",
+    creating: "Creating...",
+    duplicateWarning:
+      "A patient with the same name, age and phone may already exist. Check before you continue.",
+    createAnyway: "Create anyway",
+    errName: "Enter the full name.",
+    errAge: "Enter an age between 0 and 130.",
+    errGender: "Select a gender.",
+  },
+  patientDetail: {
+    title: "Patient details",
+    back: "Back to patients",
+    info: "Patient information",
+    patientId: "Patient ID",
+    editPatient: "Edit Patient",
+    editTitle: "Edit patient",
+    saveChanges: "Save changes",
+    history: "Scan history",
+    newScan: "+ New Scan for this patient",
+    archive: "Archive Patient",
+    archiveTitle: "Archive this patient?",
+    archiveBody:
+      "Archived patients no longer appear in normal search. Their scans and reports are kept.",
+    archiveConfirm: "Archive",
+    archivedBadge: "Archived",
+    emptyHistory: "No scans for this patient yet.",
+    notFound: "Patient not found.",
+  },
+  wizard: {
+    title: "New Scan",
+    stepPatient: "Patient",
+    stepUpload: "Upload",
+    stepConfirm: "Confirm",
+    stepLabel: (n: number, total: number) => `Step ${n} of ${total}`,
+    searchPatient: "Search patient by name, ID or phone",
+    selectPatient: "Select",
+    selected: "Selected patient",
+    noResults: "No patients found. Create a new patient to continue.",
+    newPatient: "+ New Patient",
+    dropTitle: "Drag and drop an MRI image here",
+    dropHint: `JPG or PNG, up to ${MAX_UPLOAD_MB} MB`,
+    chooseFile: "Choose file",
+    remove: "Remove",
+    preview: "Image preview",
+    scanDate: "Scan date",
+    sequence: "MRI sequence",
+    plane: "Plane",
+    summary: "Summary",
+    patient: "Patient",
+    file: "File",
+    analyze: "Analyze",
+    analyzing: "Analyzing...",
+    progress: "Uploading and analyzing the image",
+    errType: "Only JPG and PNG files are accepted.",
+    errContent: "The file content does not match its extension.",
+    errSize: `The file is larger than ${MAX_UPLOAD_MB} MB.`,
+    errDimensions: `The image must be at least ${MIN_IMAGE_SIDE_PX}x${MIN_IMAGE_SIDE_PX} pixels.`,
+    errFuture: "The scan date cannot be in the future.",
+    errDate: "Enter the scan date.",
+    errFile: "Choose an image file.",
+    errPatient: "Select a patient first.",
+    warnDuplicate: "This file was already uploaded in this session.",
+    warnNotMri: "This image may not be an MRI scan.",
+    warnContinue: "You can continue. This will be recorded in the audit log.",
+    acknowledge: "I understand, continue anyway",
+    submitFailed: "The scan could not be uploaded. Please try again.",
+  },
+  scan: {
+    title: "Scan result",
+    backToPatient: "Back to Patient",
+    patientName: "Name",
+    patientId: "ID",
+    age: "Age",
+    gender: "Gender",
+    scanDate: "Scan date",
+    aiResult: "AI result",
+    detection: "Detection",
+    possibleType: "Possible type",
+    modelScoreLabel: "Model score",
+    classScores: "Model score per class",
+    modelVersion: "Model version",
+    tumorSuspected: "Tumor suspected",
+    noTumorSuspected: "No tumor suspected by AI",
+    aiSuggestion: (label: string) => `AI suggestion: Possible ${label}`,
+    aiSuggestionNone: "AI suggestion: No tumor pattern",
+    lowConfidenceTitle: "Low model score",
+    lowConfidenceBody: "Unable to assess with enough certainty. Needs manual review.",
+    aiNotEditable: "The AI result cannot be edited. The doctor review is a separate record.",
+    processingTitle: "Analyzing the image",
+    processingBody: "This page refreshes automatically.",
+    failedTitle: "The analysis failed",
+    failedBody: "The image could not be analyzed.",
+    retry: "Retry",
+    previousRuns: "Earlier analysis runs",
+    previousRunLine: (version: string, when: string) => `${version}, ${when}`,
+    review: {
+      title: "Doctor review",
+      impression: "Final impression",
+      decision: "Decision",
+      agree: "Agree with AI",
+      disagree: "Disagree",
+      needsTests: "Needs further tests",
+      reason: "Reason for disagreement",
+      save: "Save Review",
+      saving: "Saving...",
+      saved: "Review saved.",
+      errImpression: "Enter the final impression.",
+      errReason: "Enter the reason for disagreement.",
+      errDecision: "Select a decision.",
+      readOnlyTitle: "Doctor review",
+      reviewedBy: (name: string, when: string) => `Reviewed by ${name} on ${when}`,
+      notReviewed: "Not reviewed by a doctor yet.",
+      radiologistOnly: "Only a radiologist can save a review.",
+    },
+    actions: {
+      report: "Generate PDF Report",
+      generating: "Generating...",
+      mask: "Download Mask",
+      reanalyze: "Re-analyze",
+      reanalyzeTitle: "Re-analyze this scan?",
+      reanalyzeBody: "The model runs again. The earlier result stays in the history.",
+      reportReady: "Report generated. You can download it from Reports.",
+      reportNeedsReview: "Technicians can only download reports that a doctor has reviewed.",
+      noMask: "No mask is available for this scan.",
+    },
+    viewer: {
+      label: "MRI image viewer",
+      original: "Original",
+      heatmap: "Heatmap",
+      mask: "Mask",
+      heatmapNote: "AI attention heatmap. It is not a tumor outline.",
+      zoomIn: "Zoom in",
+      zoomOut: "Zoom out",
+      reset: "Reset",
+      fullscreen: "Fullscreen",
+      opacity: "Heatmap opacity",
+      shortcuts: "Shortcuts: O original, H heatmap, + zoom in, - zoom out",
+      imageAlt: "MRI scan",
+      heatmapAlt: "AI attention heatmap over the MRI scan",
+      maskAlt: "Mask for the MRI scan",
+      unavailable: "Not available",
+    },
+    notFound: "Scan not found.",
+  },
+  reports: {
+    title: "Reports",
+    filterPatient: "Patient ID or name",
+    filterReviewed: "Review status",
+    reviewedOnly: "Reviewed",
+    notReviewedOnly: "Not reviewed",
+    colId: "Report ID",
+    colPatient: "Patient",
+    colScanDate: "Scan date",
+    colGeneratedBy: "Generated by",
+    colGeneratedAt: "Generated at",
+    colReviewed: "Reviewed?",
+    colAction: "Action",
+    download: "Download",
+    regenerate: "Regenerate",
+    regenerated: "A new report version was generated.",
+    empty: "No reports found.",
+    version: (n: number) => `v${n}`,
+    mockFile: "Sample report file. The real PDF report is not built yet.",
+  },
+  adminUsers: {
+    title: "User management",
+    add: "+ Add User",
+    addTitle: "Add user",
+    editTitle: "Edit user",
+    colName: "Name",
+    colEmail: "Email",
+    colRole: "Role",
+    colStatus: "Status",
+    colLastLogin: "Last login",
+    colAction: "Action",
+    never: "Never",
+    active: "Active",
+    inactive: "Inactive",
+    fullName: "Full name",
+    email: "Email",
+    role: "Role",
+    tempPassword: "Temporary password",
+    tempPasswordHint: `At least ${PASSWORD_MIN_LENGTH} characters with a letter and a number. The user must change it at first login.`,
+    create: "Create user",
+    editRole: "Edit Role",
+    resetPassword: "Reset Password",
+    deactivate: "Deactivate",
+    activate: "Activate",
+    saveRole: "Save role",
+    resetTitle: "Reset password",
+    resetConfirm: "Set password",
+    selfNote: "You cannot change your own role or deactivate yourself.",
+    empty: "No users found.",
+    errName: "Enter the full name.",
+    errEmail: "Enter a valid email address.",
+    errPassword: `Use at least ${PASSWORD_MIN_LENGTH} characters with a letter and a number.`,
+    emailTaken: "This email is already in use.",
+    lastAdmin: "The last admin cannot be deactivated.",
+  },
+  audit: {
+    title: "Audit log",
+    filterUser: "User",
+    filterAction: "Action",
+    dateFrom: "From",
+    dateTo: "To",
+    colTime: "Time",
+    colUser: "User",
+    colAction: "Action",
+    colTarget: "Target",
+    colIp: "IP",
+    exportCsv: "Export CSV",
+    exporting: "Exporting...",
+    empty: "No audit entries found.",
+    system: "Unknown user",
+  },
+  profile: {
+    title: "Profile",
+    name: "Name",
+    email: "Email",
+    role: "Role",
+    readOnlyNote: "Name, email and role are managed by an admin.",
+    changePassword: "Change password",
+    current: "Current password",
+    newPassword: "New password",
+    confirmPassword: "Confirm new password",
+    submit: "Change password",
+    submitting: "Changing...",
+    success: "Password changed.",
+    mustChange: "You must change your temporary password before you continue.",
+    errCurrent: "Current password is incorrect.",
+    errRules: `Use at least ${PASSWORD_MIN_LENGTH} characters with a letter and a number.`,
+    errMatch: "The passwords do not match.",
+  },
+  errorPages: {
+    forbiddenTitle: "No access",
+    forbidden: "You do not have permission to view this page.",
+    notFoundTitle: "Page not found",
+    notFound: "Page not found.",
+    serverTitle: "Error",
+    server: "Something went wrong. Please try again.",
+    goHome: "Go to dashboard",
+    tryAgain: "Try again",
+    reference: (id: string) => `Reference: ${id}`,
+  },
+  status: {
+    pending_review: "Pending Review",
+    reviewed: "Reviewed",
+    failed: "Failed",
+    processing: "Processing",
+    tumor_suspected: "Tumor suspected",
+    no_tumor_suspected: "No tumor suspected by AI",
+    low_confidence: "Needs manual review",
+  },
+  enums: {
+    gender: { male: "Male", female: "Female", other: "Other" },
+    sequence: { t1: "T1", t1c: "T1c", t2: "T2", flair: "FLAIR", unknown: "Unknown" },
+    plane: { axial: "Axial", sagittal: "Sagittal", coronal: "Coronal", unknown: "Unknown" },
+    predictedClass: {
+      glioma: "Glioma",
+      meningioma: "Meningioma",
+      pituitary: "Pituitary tumor",
+      no_tumor: "No tumor",
+    },
+    audit: {
+      login: "Login",
+      login_failed: "Failed login",
+      login_locked: "Account locked",
+      logout: "Logout",
+      password_change: "Password change",
+      patient_create: "Patient created",
+      patient_edit: "Patient edited",
+      patient_archive: "Patient archived",
+      scan_upload: "Scan uploaded",
+      scan_reanalyze: "Scan re-analyzed",
+      result_view: "Result viewed",
+      review_save: "Review saved",
+      report_generate: "Report generated",
+      report_download: "Report downloaded",
+      user_create: "User created",
+      user_change: "User changed",
+      audit_export: "Audit exported",
+    } as Record<string, string>,
+  },
+} as const;
+
+export type Messages = typeof messages;
+
+
+===== backend/alembic/env.py =====
+
+from logging.config import fileConfig
+
+from sqlalchemy import create_engine
+
+from alembic import context
+from app.core.config import get_settings
+from app.models import Base
+
+config = context.config
+if config.config_file_name:
+    fileConfig(config.config_file_name)
+
+target_metadata = Base.metadata
+
+
+def run_migrations_offline() -> None:
+    context.configure(
+        url=get_settings().database_url,
+        target_metadata=target_metadata,
+        literal_binds=True,
+        dialect_opts={"paramstyle": "named"},
+    )
+    with context.begin_transaction():
+        context.run_migrations()
+
+
+def run_migrations_online() -> None:
+    engine = create_engine(get_settings().database_url)
+    with engine.connect() as connection:
+        context.configure(connection=connection, target_metadata=target_metadata)
+        with context.begin_transaction():
+            context.run_migrations()
+
+
+if context.is_offline_mode():
+    run_migrations_offline()
+else:
+    run_migrations_online()
+
+
+===== .env.example =====
+
+# Copy to .env and change every value. All values below are FAKE.
+# Never commit .env.
+
+# --- database ---
+POSTGRES_USER=neuroscan
+POSTGRES_PASSWORD=fake-db-password-change-me
+POSTGRES_DB=neuroscan
+DATABASE_URL=postgresql+psycopg://neuroscan:fake-db-password-change-me@db:5432/neuroscan
+
+# --- auth ---
+JWT_SECRET=fake-jwt-secret-change-me-use-at-least-32-random-chars
+JWT_ALGORITHM=HS256
+SESSION_IDLE_MINUTES=30
+COOKIE_NAME=neuroscan_session
+# Set to true when served over HTTPS
+COOKIE_SECURE=false
+LOGIN_MAX_ATTEMPTS=5
+LOGIN_LOCK_MINUTES=15
+
+# --- first admin (used by scripts/seed_admin.py) ---
+SEED_ADMIN_EMAIL=admin@example.com
+SEED_ADMIN_PASSWORD=FakePass12345
+SEED_ADMIN_NAME=System Admin
+SEED_ADMIN_MUST_CHANGE_PASSWORD=false
+
+# --- AI ---
+# mock = fake predictor, onnx = real model at MODEL_PATH
+PREDICTOR_BACKEND=mock
+MODEL_PATH=/app/ml/models/classifier_v1.onnx
+MODEL_VERSION=mock-0.0.1
+# Review threshold, not a clinical rule. Set from validation evidence.
+CONFIDENCE_THRESHOLD=0.70
+
+# --- storage and uploads ---
+STORAGE_DIR=/app/storage
+MAX_UPLOAD_MB=20
+
+# --- web ---
+CORS_ORIGINS=http://localhost:3000
+BACKEND_INTERNAL_URL=http://backend:8000
+
+
+===== backend/requirements.txt =====
+
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+sqlalchemy==2.0.36
+alembic==1.14.0
+psycopg[binary]==3.2.3
+pydantic==2.10.4
+pydantic-settings==2.7.0
+email-validator==2.2.0
+bcrypt==4.2.1
+pyjwt==2.10.1
+python-multipart==0.0.20
+reportlab==4.2.5
+# inference (shared with ml/inference)
+numpy==2.2.1
+pillow==11.1.0
+opencv-python-headless==4.10.0.84
+scikit-image==0.25.0
+onnxruntime==1.20.1
+
+
+===== backend/tests/test_patients_and_scans.py =====
+
+import io
+import re
+
+from PIL import Image
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.models import AuditLog, Prediction
+from app.models.enums import Role
+
+PATIENT = {"full_name": "Test Patient", "age": 45, "gender": "female", "phone": "01700000000"}
+
+
+def _png(size: int = 160, color: int = 90) -> bytes:
+    buffer = io.BytesIO()
+    Image.new("L", (size, size), color).save(buffer, format="PNG")
+    return buffer.getvalue()
+
+
+def _login(client, make_user, login, role: Role):
+    make_user(role)
+    assert login(f"{role.value}@example.com").status_code == 200
+
+
+def _create_patient(client) -> dict:
+    response = client.post("/api/patients", json=PATIENT)
+    assert response.status_code == 201
+    return response.json()
+
+
+def _upload(client, patient_id: str, data: bytes | None = None, name: str = "scan.png"):
+    return client.post(
+        "/api/scans",
+        data={"patient_id": patient_id, "scan_date": "2026-01-15"},
+        files={"file": (name, data if data is not None else _png(), "image/png")},
+    )
+
+
+def test_patient_code_search_edit_archive(client, make_user, login, db: Session):
+    _login(client, make_user, login, Role.ADMIN)
+    first = _create_patient(client)
+    second = _create_patient(client)
+    assert re.fullmatch(r"NC-\d{4}-00001", first["patient_code"])
+    assert second["patient_code"].endswith("00002")
+
+    found = client.get("/api/patients", params={"q": "test pat"}).json()
+    assert found["total"] == 2
+    assert client.get("/api/patients", params={"q": "x"}).status_code == 422  # min 2 chars
+
+    edited = client.put(f"/api/patients/{first['id']}", json={**PATIENT, "age": 46}).json()
+    assert edited["age"] == 46 and edited["patient_code"] == first["patient_code"]
+
+    assert client.post(f"/api/patients/{first['id']}/archive").status_code == 200
+    assert client.get("/api/patients").json()["total"] == 1
+    assert client.get(f"/api/patients/{first['id']}").status_code == 404
+    actions = {row.action for row in db.scalars(select(AuditLog))}
+    assert {"patient_create", "patient_edit", "patient_archive"} <= actions
+
+
+def test_technician_cannot_archive_patient(client, make_user, login):
+    _login(client, make_user, login, Role.TECHNICIAN)
+    patient = _create_patient(client)
+    assert client.post(f"/api/patients/{patient['id']}/archive").status_code == 403
+
+
+def test_upload_runs_analysis_and_serves_files_only_with_login(client, make_user, login):
+    _login(client, make_user, login, Role.TECHNICIAN)
+    patient = _create_patient(client)
+    response = _upload(client, patient["id"])
+    assert response.status_code == 201
+    scan = response.json()
+    prediction = scan["latest_prediction"]
+    assert scan["status"] == "pending_review"
+    assert prediction["model_version"] == "mock-0.0.1"
+    assert set(prediction["class_scores"]) == {"glioma", "meningioma", "pituitary", "no_tumor"}
+    assert prediction["has_overlay"] is True
+
+    image = client.get(f"/api/scans/{scan['id']}/image")
+    overlay = client.get(f"/api/scans/{scan['id']}/overlay")
+    assert image.status_code == 200 and image.content[:4] == b"\x89PNG"
+    assert overlay.status_code == 200
+    assert client.get(f"/api/scans/{scan['id']}/mask").status_code == 404
+
+    detail = client.get(f"/api/patients/{patient['id']}").json()
+    assert detail["total_scans"] == 1 and detail["scans"][0]["id"] == scan["id"]
+
+    client.cookies.clear()
+    for kind in ("image", "overlay", "mask"):
+        assert client.get(f"/api/scans/{scan['id']}/{kind}").status_code == 401
+
+
+def test_upload_rejects_bad_files(client, make_user, login):
+    _login(client, make_user, login, Role.ADMIN)
+    patient = _create_patient(client)
+    assert _upload(client, patient["id"], b"not an image").status_code == 422
+    assert _upload(client, patient["id"], _png(), name="scan.pdf").status_code == 422
+    assert _upload(client, patient["id"], _png(size=64)).status_code == 422
+    missing = _upload(client, "00000000-0000-0000-0000-000000000000")
+    assert missing.status_code == 404
+
+
+def test_only_radiologist_saves_review_and_ai_result_is_unchanged(client, make_user, login, db):
+    _login(client, make_user, login, Role.TECHNICIAN)
+    patient = _create_patient(client)
+    scan = _upload(client, patient["id"]).json()
+    before = db.scalars(select(Prediction)).one()
+    score_before = before.score
+    body = {"decision": "agree", "final_impression": "Consistent with the AI suggestion."}
+
+    assert client.post(f"/api/scans/{scan['id']}/review", json=body).status_code == 403
+
+    client.post("/api/auth/logout")
+    client.cookies.clear()
+    _login(client, make_user, login, Role.RADIOLOGIST)
+    bad = {"decision": "disagree", "final_impression": "Different finding."}
+    assert client.post(f"/api/scans/{scan['id']}/review", json=bad).status_code == 422
+    saved = client.post(f"/api/scans/{scan['id']}/review", json=body)
+    assert saved.status_code == 201
+    assert saved.json()["status"] == "reviewed"
+    assert saved.json()["review"]["doctor_name"] == "Test radiologist"
+
+    db.expire_all()
+    after = db.scalars(select(Prediction)).one()
+    assert after.score == score_before and after.id == before.id
+
+
+def test_reanalyze_is_admin_only_and_keeps_old_prediction(client, make_user, login, db):
+    _login(client, make_user, login, Role.TECHNICIAN)
+    patient = _create_patient(client)
+    scan = _upload(client, patient["id"]).json()
+    assert client.post(f"/api/scans/{scan['id']}/reanalyze").status_code == 403
+
+    client.post("/api/auth/logout")
+    client.cookies.clear()
+    _login(client, make_user, login, Role.ADMIN)
+    result = client.post(f"/api/scans/{scan['id']}/reanalyze")
+    assert result.status_code == 200
+    assert len(result.json()["previous_predictions"]) == 1
+    assert db.query(Prediction).count() == 2
+
+
+def test_dashboard_stats(client, make_user, login):
+    _login(client, make_user, login, Role.ADMIN)
+    patient = _create_patient(client)
+    _upload(client, patient["id"])
+    stats = client.get("/api/dashboard/stats").json()
+    assert stats["total_patients"] == 1
+    assert stats["todays_scans"] == 1
+    assert stats["pending_review"] == 1
+    assert len(stats["recent_scans"]) == 1
+
+
+===== backend/app/schemas/patient.py =====
+
+import uuid
+from datetime import date, datetime
+
+from pydantic import BaseModel, Field
+
+from app.models.enums import Gender
+from app.schemas.common import ApiModel
+
+MAX_AGE = 130
+
+
+class PatientBase(BaseModel):
+    full_name: str = Field(min_length=2, max_length=120)
+    age: int = Field(ge=0, le=MAX_AGE)
+    gender: Gender
+    phone: str | None = Field(default=None, max_length=32)
+    referring_doctor: str | None = Field(default=None, max_length=120)
+    notes: str | None = Field(default=None, max_length=2000)
+
+
+class PatientCreate(PatientBase):
+    pass
+
+
+class PatientUpdate(PatientBase):
+    """Patient code is not editable, so it is not part of this schema."""
+
+
+class PatientOut(ApiModel, PatientBase):
+    id: uuid.UUID
+    patient_code: str
+    is_archived: bool
+    last_scan_at: datetime | None = None
+    total_scans: int = 0
+
+
+class PatientListQuery(BaseModel):
+    q: str | None = Field(default=None, min_length=2, description="Name, patient code or phone")
+    gender: Gender | None = None
+    date_from: date | None = None
+    date_to: date | None = None
+    page: int = Field(default=1, ge=1)
+    page_size: int = Field(default=20, ge=1, le=100)
+
+
+class PatientDetail(PatientOut):
+    """Patient plus scan history, newest first."""
+
+    scans: list["ScanSummary"] = []
+
+
+from app.schemas.scan import ScanSummary  # noqa: E402
+
+PatientDetail.model_rebuild()
+
+
+===== docs/evaluation-report.md =====
+
+# Model evaluation report
+
+Model `classifier_v1`, trained on public data, evaluated once on a held-out test split.
+Read section 7 before you trust any number here.
+
+## 1. Model
+
+| Item | Value |
+| --- | --- |
+| Model version | classifier_v1 |
+| Architecture | MobileNetV2, ImageNet weights, fine-tuned (4 classes) |
+| Selection | Best of 2 models by validation macro F1 (baseline CNN 0.669, MobileNetV2 0.969) |
+| Training run | Google Colab, T4 GPU, `ml/notebooks/train_colab.ipynb`, 8 epochs, seed 42 |
+| Training code commit | 6a1f2b7 and later on `develop` |
+| ONNX file SHA-256 | `8faffcc931d32d15aa2418d976a134d95c0078d2767fd50e85bb0eb52040d657` |
+| ONNX vs PyTorch max difference | 2.3e-06 |
+
+## 2. Data
+
+| Item | Value |
+| --- | --- |
+| Source | Kaggle "Brain Tumor MRI Dataset" (masoudnickparvar). License CC BY 4.0, credit the authors |
+| Images found | 7200 |
+| Duplicates removed (SHA-256, before the split) | 187 |
+| Split train / validation / test | 4907 / 1050 / 1056 (stratified, seed 42) |
+| Test set per class | glioma 269, meningioma 269, pituitary 265, no_tumor 253 |
+
+Verify the dataset's license and credit text on its Kaggle page before any publication.
+
+## 3. Preprocessing
+
+Grayscale, resize 224x224, median denoise, CLAHE, normalize. Identical in training and
+inference (`ml/src/preprocess.py`).
+
+## 4. Baseline comparison (test set)
+
+| Model | Accuracy | Macro F1 | ROC-AUC (OvR) |
+| --- | --- | --- | --- |
+| Simple CNN baseline | 0.705 | 0.707 | 0.919 |
+| MobileNetV2 transfer learning (exported) | 0.975 | 0.975 | 0.998 |
+
+## 5. MobileNetV2 results on the test set
+
+| Class | Precision | Recall | F1 | Support |
+| --- | --- | --- | --- | --- |
+| glioma | 0.989 | 0.963 | 0.976 | 269 |
+| meningioma | 0.974 | 0.959 | 0.966 | 269 |
+| pituitary | 0.964 | 0.996 | 0.980 | 265 |
+| no_tumor | 0.976 | 0.984 | 0.980 | 253 |
+
+Confusion matrix (rows = true class, columns = predicted):
+
+| True \ Predicted | glioma | meningioma | pituitary | no_tumor |
+| --- | --- | --- | --- | --- |
+| glioma | 259 | 6 | 0 | 4 |
+| meningioma | 3 | 258 | 6 | 2 |
+| pituitary | 0 | 1 | 264 | 0 |
+| no_tumor | 0 | 0 | 4 | 249 |
+
+Reading it as a screening aid: 8 of 253 images with no tumor were called "tumor suspected"
+(false alarms) and 4 of 269 gliomas were called "no tumor" (missed). Both kinds of error
+exist and a doctor must review every result.
+
+## 6. Confidence and low-confidence threshold
+
+The review threshold is `CONFIDENCE_THRESHOLD=0.70` on the model score. It is a starting
+value, not a tuned one. TODO: measure on the validation set how many correct and wrong
+predictions fall below it, then set it from evidence.
+Scores are model scores, not calibrated probabilities. No calibration was done.
+
+## 7. Limitations (keep this section)
+
+- The public dataset has no patient id, so a patient-level split is impossible. Slices of
+  the same patient can be in both train and test, so these numbers are probably optimistic.
+- The dataset merges several public sources, and images from one source can look alike.
+  The model may learn source-specific patterns instead of tumors.
+- No external validation on images from a real hospital or a different scanner. Expect lower
+  performance there (domain shift).
+- Figures, screenshots or photos of a screen (for example a paper figure with borders and
+  labels) are outside the training distribution.
+- The classifier sees one 2D slice at a time. It does not see the full MRI series.
+- No heatmap yet: the exported ONNX file returns scores only.
+- This tool supports a doctor's decision. It does not replace professional judgment.
+
+
+===== ml/README.md =====
+
+# ml
+
+- `src/` training code. `preprocess.py` is shared with inference, never fork it
+- `inference/` production code, imported by the backend. `PREDICTOR_BACKEND=mock|onnx`
+- `models/` weights, gitignored. Put `classifier_v1.onnx` here
+- `reports/` metrics and confusion matrices
+- `notebooks/train_colab.ipynb` one-click training on Colab (free GPU)
+
+## Train a real model (no GPU needed on your PC)
+
+1. Push the repo, open `ml/notebooks/train_colab.ipynb` in Google Colab (File > Open notebook > GitHub).
+2. Runtime > Change runtime type > T4 GPU. Run the cells top to bottom.
+3. Download `neuroscan_model.zip`. Copy `classifier_v1.onnx` into `ml/models/`.
+4. In `.env` set `PREDICTOR_BACKEND=onnx`, `MODEL_PATH=/app/ml/models/classifier_v1.onnx`
+   and `MODEL_VERSION=classifier_v1`, then restart the backend.
+5. Copy the test metrics into `docs/evaluation-report.md`.
+
+Smoke test of the whole pipeline on synthetic images (needs torch):
+`PYTHONPATH=. pytest ml/tests`
+
+## Rules
+
+- Public datasets only. Never commit data or weights.
+- Duplicates are removed by hash before the split. Seed is fixed (42). The test set is
+  evaluated once, at the end.
+- The public datasets have no patient id, so patient-level splits are impossible and the test
+  score can be optimistic. A model trained on them may do worse on real hospital MRI.
+- Accuracy numbers are only valid as held-out test results.
+
+docs/api.md
+docs/architecture.md
+docs/evaluation-report.md
+docs/user-manual.md
+frontend/e2e/login.spec.ts
+frontend/e2e/new-scan.spec.ts
+frontend/e2e/pages.spec.ts
+ml/README.md
+ml/__init__.py
+ml/inference/__init__.py
+ml/inference/mock_predictor.py
+ml/inference/onnx_predictor.py
+ml/inference/types.py
+ml/models/.gitkeep
+ml/notebooks/.gitkeep
+ml/notebooks/train_colab.ipynb
+ml/reports/.gitkeep
+ml/requirements.txt
+ml/src/__init__.py
+ml/src/dataset.py
+ml/src/evaluate.py
+ml/src/export_onnx.py
+ml/src/gradcam.py
+ml/src/preprocess.py
+ml/src/run_pipeline.py
+ml/src/train_classifier.py
+ml/tests/__init__.py
+ml/tests/test_pipeline_smoke.py

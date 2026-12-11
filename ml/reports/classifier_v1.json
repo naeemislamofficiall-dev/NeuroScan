@@ -1,0 +1,12 @@
+{
+  "file": "classifier_v1.onnx",
+  "sha256": "8faffcc931d32d15aa2418d976a134d95c0078d2767fd50e85bb0eb52040d657",
+  "architecture": "mobilenet_v2",
+  "classes": [
+    "glioma",
+    "meningioma",
+    "pituitary",
+    "no_tumor"
+  ],
+  "max_abs_diff_vs_torch": 2.3245811462402344e-06
+}

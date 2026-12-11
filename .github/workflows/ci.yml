@@ -10,6 +10,20 @@ jobs:
     runs-on: ubuntu-latest
     env:
       JWT_SECRET: ci-only-fake-secret-ci-only-fake-secret
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: neuroscan
+          POSTGRES_PASSWORD: ci-only-fake-password # pragma: allowlist secret
+          POSTGRES_DB: neuroscan
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U neuroscan -d neuroscan"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -20,9 +34,19 @@ jobs:
       - run: pip install -r backend/requirements-dev.txt
       - run: black --check backend ml
       - run: ruff check backend ml --config backend/pyproject.toml
-      - name: Tests
+      - name: Tests (SQLite)
         working-directory: backend
         run: pytest -q
+      - name: Migrate PostgreSQL
+        working-directory: backend
+        env:
+          DATABASE_URL: postgresql+psycopg://neuroscan:ci-only-fake-password@localhost:5432/neuroscan # pragma: allowlist secret
+        run: alembic upgrade head
+      - name: Audit log is append only on PostgreSQL
+        working-directory: backend
+        env:
+          DATABASE_URL: postgresql+psycopg://neuroscan:ci-only-fake-password@localhost:5432/neuroscan # pragma: allowlist secret
+        run: pytest -q tests/test_postgres_audit.py
 
   frontend:
     runs-on: ubuntu-latest
