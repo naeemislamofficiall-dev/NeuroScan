@@ -1,7 +1,9 @@
 import uuid
 from datetime import date
 from typing import Annotated
-
+from app.core.errors import ApiError
+from app.schemas.report import ReportOut
+from app.services import audit_service, patient_service, report_service, scan_service, storage_service
 from fastapi import APIRouter, File, Form, Request, UploadFile
 from fastapi.responses import FileResponse
 
@@ -108,7 +110,15 @@ def save_review(
     return scan_service.detail_out(db, scan)
 
 
-@router.post("/{scan_id}/report", status_code=201)
-def generate_report(_: AnyUser, scan_id: uuid.UUID) -> MessageResponse:
-    """TODO: Technician only gets reviewed reports (guide section 5). Audit REPORT_GENERATE."""
-    raise not_implemented()
+@router.post("/{scan_id}/report", response_model=ReportOut, status_code=201)
+def generate_report(
+    user: AnyUser, db: DbSession, request: Request, scan_id: uuid.UUID
+) -> ReportOut:
+    """A new report version. Technicians only get reviewed scans."""
+    scan = _scan_or_404(db, scan_id)
+    report = report_service.create_report(db, scan, user)
+    audit_service.record(
+        db, AuditAction.REPORT_GENERATE, request, user.id, "report", str(report.id)
+    )
+    db.commit()
+    return report_service.report_out(db, report)

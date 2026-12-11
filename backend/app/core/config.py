@@ -25,6 +25,8 @@ class Settings(BaseSettings):
     cookie_secure: bool = False
     login_max_attempts: int = 5
     login_lock_minutes: int = 15
+    login_ip_max_attempts: int = 30
+    login_ip_window_seconds: int = 60
 
     seed_admin_email: str = "admin@example.com"
     seed_admin_password: str = ""
