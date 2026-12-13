@@ -3,11 +3,10 @@
 import io
 
 import pytest
-from PIL import Image
-from sqlalchemy import select
-
 from app.models import AuditLog, Prediction
 from app.models.enums import Role
+from PIL import Image
+from sqlalchemy import select
 
 PATIENT = {"full_name": "Report Patient", "age": 50, "gender": "male"}
 REVIEW = {"decision": "agree", "final_impression": "Consistent with the AI suggestion."}

@@ -1,8 +1,7 @@
 import pytest
-from sqlalchemy.orm import Session
-
 from app.models import AuditLog
 from app.models.audit_log import AuditLogImmutableError
+from sqlalchemy.orm import Session
 
 
 def test_audit_rows_cannot_be_updated_or_deleted(db: Session):

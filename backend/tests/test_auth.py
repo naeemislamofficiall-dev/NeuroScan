@@ -1,11 +1,11 @@
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import select
-from sqlalchemy.orm import Session
-
 from app.core.config import get_settings
 from app.models import AuditLog, User
 from app.models.enums import Role
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
 from tests.conftest import PASSWORD
 
 GENERIC = "Email or password is incorrect."

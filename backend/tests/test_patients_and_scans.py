@@ -1,12 +1,11 @@
 import io
 import re
 
+from app.models import AuditLog, Prediction
+from app.models.enums import Role
 from PIL import Image
 from sqlalchemy import select
 from sqlalchemy.orm import Session
-
-from app.models import AuditLog, Prediction
-from app.models.enums import Role
 
 PATIENT = {"full_name": "Test Patient", "age": 45, "gender": "female", "phone": "01700000000"}
 

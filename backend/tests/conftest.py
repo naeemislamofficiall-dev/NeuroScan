@@ -6,19 +6,18 @@ os.environ.setdefault("JWT_SECRET", "test-secret-test-secret-test-secret-123")
 os.environ.setdefault("DATABASE_URL", "sqlite+pysqlite:///:memory:")
 
 import pytest  # noqa: E402
-from fastapi.testclient import TestClient  # noqa: E402
-from sqlalchemy import create_engine  # noqa: E402
-from sqlalchemy.orm import Session, sessionmaker  # noqa: E402
-from sqlalchemy.pool import StaticPool  # noqa: E402
-
+from app.core import rate_limit  # noqa: E402
 from app.core.config import get_settings  # noqa: E402
 from app.core.database import get_db  # noqa: E402
-from app.core import rate_limit  # noqa: E402
 from app.core.security import hash_password  # noqa: E402
 from app.main import app  # noqa: E402
 from app.models import Base, User  # noqa: E402
 from app.models.enums import Role  # noqa: E402
 from app.services.inference_service import predictor  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
+from sqlalchemy import create_engine  # noqa: E402
+from sqlalchemy.orm import Session, sessionmaker  # noqa: E402
+from sqlalchemy.pool import StaticPool  # noqa: E402
 
 PASSWORD = "CorrectPass123"
 
@@ -77,6 +76,7 @@ def storage_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     get_settings.cache_clear()
     predictor.cache_clear()  # the mock predictor remembers the storage dir
     return tmp_path
+
 
 @pytest.fixture(autouse=True)
 def reset_rate_limit() -> None:
