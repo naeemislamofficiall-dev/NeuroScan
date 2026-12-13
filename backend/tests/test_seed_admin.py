@@ -1,10 +1,9 @@
 import pytest
-from sqlalchemy.orm import Session
-
 from app.core.config import get_settings
 from app.models import User
 from app.models.enums import Role
 from scripts import seed_admin
+from sqlalchemy.orm import Session
 
 
 @pytest.fixture

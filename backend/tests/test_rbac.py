@@ -1,7 +1,6 @@
 import uuid
 
 import pytest
-
 from app.models.enums import Role
 
 SOME_ID = str(uuid.uuid4())

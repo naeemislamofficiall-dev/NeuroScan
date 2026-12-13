@@ -8,10 +8,9 @@ from pathlib import Path
 
 os.environ.setdefault("JWT_SECRET", "docs-only-docs-only-docs-only-docs-only")
 
+from app.main import app  # noqa: E402
 from fastapi.dependencies.models import Dependant  # noqa: E402
 from fastapi.routing import APIRoute  # noqa: E402
-
-from app.main import app  # noqa: E402
 
 OUTPUT = Path(__file__).resolve().parents[2] / "docs" / "api.md"
 PUBLIC_PATHS = {"/api/auth/login"}

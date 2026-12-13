@@ -1,7 +1,6 @@
 import re
 
 import pytest
-
 from app.core.errors import ApiError
 from app.services import storage_service
 

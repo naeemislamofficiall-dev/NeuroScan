@@ -1,5 +1,7 @@
 from typing import Annotated
+
 from fastapi import APIRouter, Depends, Request, Response
+
 from app.core.config import get_settings
 from app.core.errors import ApiError
 from app.core.permissions import DbSession, current_user_any_state, set_session_cookie

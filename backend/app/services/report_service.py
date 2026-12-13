@@ -26,7 +26,9 @@ DISCLAIMER = (
     "This report supports clinical decision making. It does not replace the judgement "
     "of a qualified doctor."
 )
-LOW_CONFIDENCE_WARNING = "Low confidence: the model score is low. Please review this scan carefully."
+LOW_CONFIDENCE_WARNING = (
+    "Low confidence: the model score is low. Please review this scan carefully."
+)
 AI_FAILED_TEXT = "AI analysis failed for this scan. No AI result is available."
 NO_REVIEW_TEXT = "No doctor review has been saved for this scan."
 CLASS_LABELS = {
@@ -293,9 +295,7 @@ def _to_out(report: Report, scan: Scan, patient: Patient, author: User) -> Repor
     )
 
 
-def list_reports(
-    db: Session, user: User, query: ReportListQuery
-) -> tuple[list[ReportOut], int]:
+def list_reports(db: Session, user: User, query: ReportListQuery) -> tuple[list[ReportOut], int]:
     stmt = (
         select(Report, Scan, Patient, User)
         .join(Scan, Scan.id == Report.scan_id)

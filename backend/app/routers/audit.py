@@ -30,6 +30,4 @@ def list_audit_logs(
             headers={"Content-Disposition": 'attachment; filename="audit-log.csv"'},
         )
     items, total = audit_service.list_logs(db, query)
-    return Page[AuditLogOut](
-        items=items, total=total, page=query.page, page_size=query.page_size
-    )
+    return Page[AuditLogOut](items=items, total=total, page=query.page, page_size=query.page_size)

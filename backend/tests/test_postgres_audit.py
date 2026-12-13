@@ -3,11 +3,10 @@
 import os
 
 import pytest
+from app.models import AuditLog
 from sqlalchemy import create_engine, text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
-
-from app.models import AuditLog
 
 DATABASE_URL = os.environ.get("DATABASE_URL", "")
 

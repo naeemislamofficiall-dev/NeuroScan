@@ -20,9 +20,7 @@ def list_reports(
     user: AnyUser, db: DbSession, query: Annotated[ReportListQuery, Query()]
 ) -> Page[ReportOut]:
     items, total = report_service.list_reports(db, user, query)
-    return Page[ReportOut](
-        items=items, total=total, page=query.page, page_size=query.page_size
-    )
+    return Page[ReportOut](items=items, total=total, page=query.page, page_size=query.page_size)
 
 
 @router.get("/{report_id}/download", response_class=FileResponse)

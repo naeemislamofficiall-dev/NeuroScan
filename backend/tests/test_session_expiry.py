@@ -3,7 +3,6 @@
 from datetime import UTC, datetime, timedelta
 
 import jwt
-
 from app.core.config import get_settings
 from app.models.enums import Role
 
