@@ -191,6 +191,19 @@ function listReports(state: MockState, query: Query): Page<ReportOut> {
 function dashboard(state: MockState): DashboardStats {
   const scans = state.scans.map((s) => summary(settle(s)));
   const today = new Date().toISOString().slice(0, 10);
+  const volume = Array.from({ length: 7 }, (_, i) => {
+    const date = new Date(Date.now() - (6 - i) * 86400000).toISOString().slice(0, 10);
+    const day = scans.filter((s) => s.created_at.startsWith(date));
+    return {
+      date,
+      total: day.length,
+      suspected: day.filter((s) => s.detection === "tumor_suspected").length,
+    };
+  });
+  const classes: Partial<Record<PredictedClass, number>> = {};
+  for (const s of scans) {
+    if (s.predicted_class) classes[s.predicted_class] = (classes[s.predicted_class] ?? 0) + 1;
+  }
   return {
     todays_scans: scans.filter((s) => s.created_at.startsWith(today)).length,
     pending_review: scans.filter((s) => s.status === "pending_review").length,
@@ -198,8 +211,13 @@ function dashboard(state: MockState): DashboardStats {
       (s) => s.created_at.startsWith(today) && s.detection === "tumor_suspected",
     ).length,
     total_patients: state.patients.filter((p) => !p.is_archived).length,
+    low_confidence_pending: scans.filter(
+      (s) => s.status === "pending_review" && s.is_low_confidence,
+    ).length,
     recent_scans: scans.slice(0, 10),
     pending_review_scans: scans.filter((s) => s.status === "pending_review"),
+    weekly_volume: volume,
+    weekly_classes: classes,
   };
 }
 

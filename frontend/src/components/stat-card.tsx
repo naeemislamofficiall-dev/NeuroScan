@@ -1,32 +1,49 @@
 import type { LucideIcon } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight } from "lucide-react";
+import { messages } from "@/constants/messages";
 import { cn } from "@/lib/utils";
-import { Card } from "./card";
+import { CountUp } from "./motion";
 
 interface StatCardProps {
   label: string;
   value: number | null;
   icon?: LucideIcon;
   hint?: string;
-  /** Colours the number red when it is above zero. The label still says what it is. */
   alert?: boolean;
+  iconClassName?: string;
+  /** Percent change vs the previous period. */
+  trend?: number | null;
 }
 
-export function StatCard({ label, value, icon: Icon, hint, alert }: StatCardProps) {
+export function StatCard({ label, value, icon: Icon, hint, alert, iconClassName, trend }: StatCardProps) {
   const highlight = alert && (value ?? 0) > 0;
+  const up = (trend ?? 0) >= 0;
+  const TrendIcon = up ? ArrowUpRight : ArrowDownRight;
   return (
-    <Card>
-      <div className="flex items-start justify-between gap-2">
+    <div className="flex h-full items-center gap-4 rounded-xl border border-border bg-surface p-4 shadow-sm transition duration-200 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg">
+      {Icon && (
+        <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-primary/10">
+          <Icon
+            className={cn("icon-float h-7 w-7", highlight ? "text-danger" : "text-primary", iconClassName)}
+            aria-hidden
+          />
+        </div>
+      )}
+      <div className="min-w-0">
         <p className="text-muted-foreground">{label}</p>
-        {Icon && (
-          <Icon className={cn("h-5 w-5", highlight ? "text-danger" : "text-primary")} aria-hidden />
+        <p className={cn("font-mono text-3xl font-bold tabular-nums", highlight && "text-danger")}>
+          {value === null ? "-" : <CountUp value={value} />}
+        </p>
+        {trend !== null && trend !== undefined ? (
+          <p className={cn("flex items-center gap-1 text-xs font-semibold", up ? "text-success" : "text-danger")}>
+            <TrendIcon className="h-3.5 w-3.5" aria-hidden />
+            {Math.abs(trend)}%{" "}
+            <span className="font-normal text-muted-foreground">{messages.dashboard.vsLastWeek}</span>
+          </p>
+        ) : (
+          hint && <p className="text-xs text-muted-foreground">{hint}</p>
         )}
       </div>
-      <div className="mt-1 flex items-end justify-between gap-2">
-        <p className={cn("font-mono text-3xl font-bold tabular-nums", highlight && "text-danger")}>
-          {value === null ? "-" : value.toLocaleString()}
-        </p>
-        {hint && <p className="text-sm text-muted-foreground">{hint}</p>}
-      </div>
-    </Card>
+    </div>
   );
 }

@@ -1,8 +1,9 @@
 """Admin user management and the audit log."""
 
+from sqlalchemy import select
+
 from app.models import AuditLog
 from app.models.enums import AuditAction, Role
-from sqlalchemy import select
 
 NEW_USER = {
     "full_name": "New Person",

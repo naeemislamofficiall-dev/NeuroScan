@@ -25,23 +25,27 @@ def verify_password(password: str, password_hash: str) -> bool:
 DUMMY_HASH = hash_password("not-a-real-password")
 
 
-def create_session_token(user_id: str) -> str:
+def create_session_token(user_id: str, token_version: int = 0) -> str:
     settings = get_settings()
     now = datetime.now(UTC)
     payload = {
         "sub": user_id,
+        "ver": token_version,
         "iat": now,
         "exp": now + timedelta(minutes=settings.session_idle_minutes),
     }
     return jwt.encode(payload, settings.jwt_secret, algorithm=settings.jwt_algorithm)
 
 
-def decode_session_token(token: str) -> str | None:
-    """Return the user id, or None when the token is invalid or expired."""
+def decode_session_token(token: str) -> tuple[str, int] | None:
+    """Return (user id, token version), or None when the token is invalid or expired."""
     settings = get_settings()
     try:
         payload = jwt.decode(token, settings.jwt_secret, algorithms=[settings.jwt_algorithm])
     except jwt.PyJWTError:
         return None
     subject = payload.get("sub")
-    return subject if isinstance(subject, str) else None
+    version = payload.get("ver", 0)
+    if not isinstance(subject, str) or not isinstance(version, int):
+        return None
+    return subject, version

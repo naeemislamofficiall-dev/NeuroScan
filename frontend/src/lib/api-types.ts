@@ -115,11 +115,12 @@ export interface ScanSummary {
   predicted_class: PredictedClass | null;
   score: number | null;
   created_at: string;
+  is_low_confidence?: boolean;
+  patient_age?: number | null;
+  patient_gender?: string | null;
 }
 
 export interface ScanDetail extends ScanSummary {
-  patient_age: number;
-  patient_gender: string;
   error_message: string | null;
   latest_prediction: PredictionOut | null;
   previous_predictions: PredictionOut[];
@@ -188,8 +189,17 @@ export interface DashboardStats {
   pending_review: number;
   tumor_suspected_today: number;
   total_patients: number;
+  low_confidence_pending: number;
+  total_scans?: number;
+  ai_flagged?: number;
+  scans_trend?: number | null;
+  pending_trend?: number | null;
+  flagged_trend?: number | null;
+  patients_trend?: number | null;
   recent_scans: ScanSummary[];
   pending_review_scans: ScanSummary[];
+  weekly_volume: { date: string; total: number; reviewed?: number; suspected: number }[];
+  weekly_classes: Partial<Record<PredictedClass, number>>;
 }
 
 export interface ChangePasswordInput {

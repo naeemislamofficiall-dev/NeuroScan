@@ -2,7 +2,7 @@ import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Query, Request
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.core.errors import ApiError
 from app.core.permissions import AdminUser, AnyUser, DbSession
@@ -43,9 +43,29 @@ def list_patients(
 
 @router.post("", response_model=PatientOut, status_code=201)
 def create_patient(
-    user: AnyUser, db: DbSession, request: Request, body: PatientCreate
+    user: AnyUser,
+    db: DbSession,
+    request: Request,
+    body: PatientCreate,
+    confirm_duplicate: bool = False,
 ) -> PatientOut:
-    # TODO: warn on a possible duplicate (same name + age + phone), see guide 4.4.
+    if not confirm_duplicate:
+        duplicate = db.scalar(
+            select(Patient.id)
+            .where(
+                func.lower(Patient.full_name) == body.full_name.strip().lower(),
+                Patient.age == body.age,
+                Patient.phone == body.phone,
+                Patient.is_archived.is_(False),
+            )
+            .limit(1)
+        )
+        if duplicate is not None:
+            raise ApiError(
+                409,
+                "possible_duplicate",
+                "A patient with the same name, age and phone may already exist.",
+            )
     patient = Patient(patient_code=patient_service.next_patient_code(db), **body.model_dump())
     db.add(patient)
     db.flush()

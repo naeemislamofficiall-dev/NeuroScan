@@ -43,6 +43,9 @@ class Settings(BaseSettings):
 
     cors_origins: str = "http://localhost:3000"
 
+    env: str = "prod"
+    enable_docs: bool = False
+
     @property
     def max_upload_bytes(self) -> int:
         return self.max_upload_mb * BYTES_PER_MB

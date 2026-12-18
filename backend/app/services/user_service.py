@@ -84,6 +84,7 @@ def update_user(db: Session, actor: User, target: User, body: UserUpdate) -> Use
         target.is_active = body.is_active
     if body.temporary_password:
         target.password_hash = hash_password(body.temporary_password)
+        target.token_version += 1
         target.must_change_password = True
         target.failed_attempts = 0
         target.locked_until = None

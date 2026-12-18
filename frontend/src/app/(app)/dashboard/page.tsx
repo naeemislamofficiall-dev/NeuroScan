@@ -1,30 +1,22 @@
 "use client";
 
-import { CalendarDays, ClipboardCheck, FolderOpen, ScanSearch } from "lucide-react";
+import { AlertTriangle, Brain, ClipboardCheck, Users } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useRef, useState } from "react";
+import { useCallback } from "react";
 import { Button } from "@/components/button";
+import { DashboardHeader } from "@/components/dashboard-header";
 import { TriageBreakdown, VolumeChart } from "@/components/dashboard-charts";
-import { CountUp, Reveal } from "@/components/motion";
-import { PageHeader } from "@/components/page-header";
-import { ScanTable } from "@/components/scan-table";
+import { Reveal } from "@/components/motion";
+import { PriorityQueue, RecentScansCard } from "@/components/queue-and-recent";
 import { StatCard } from "@/components/stat-card";
+import { Worklist } from "@/components/worklist";
 import { AFTERNOON_END_HOUR, MORNING_END_HOUR } from "@/constants/app-config";
 import { messages } from "@/constants/messages";
 import { apiClient } from "@/lib/api-client";
-import type { ScanSummary } from "@/lib/api-types";
 import { useAuth } from "@/lib/auth";
 import { useAsync } from "@/lib/use-async";
-import { formatDate, formatLongDate } from "@/lib/utils";
 
 const m = messages.dashboard;
-const QUEUE_SIZE = 3;
-const FILTERS = [
-  ["all", m.filterAll],
-  ["pending_review", m.filterPending],
-  ["reviewed", m.filterReviewed],
-] as const;
-type Filter = (typeof FILTERS)[number][0];
 
 function greeting(name: string, isDoctor: boolean): string {
   const hour = new Date().getHours();
@@ -34,109 +26,82 @@ function greeting(name: string, isDoctor: boolean): string {
   return m.greeting(part, isDoctor ? `Dr. ${bare.split(" ").pop()}` : name);
 }
 
-function QueueCard({ scan }: { scan: ScanSummary }) {
-  const type = scan.predicted_class;
-  return (
-    <Link
-      href={`/scans/${scan.id}`}
-      className="block h-full rounded-xl border border-border bg-surface p-3 transition hover:-translate-y-0.5 hover:border-primary hover:shadow-md"
-    >
-      <div className="flex justify-between gap-2">
-        <span className="font-display text-base font-semibold">{scan.patient_name}</span>
-        <span className="font-mono text-xs text-muted-foreground">{scan.patient_code}</span>
-      </div>
-      <div className="flex justify-between gap-2">
-        <span>
-          {type === "no_tumor" || !type
-            ? messages.status.no_tumor_suspected
-            : messages.scan.aiSuggestion(messages.enums.predictedClass[type])}
-        </span>
-        {scan.score !== null && (
-          <span
-            className={`font-mono font-bold ${scan.is_low_confidence ? "text-[#8a5a00]" : "text-primary"}`}
-          >
-            <CountUp value={scan.score} decimals={2} />
-          </span>
-        )}
-      </div>
-      <p className="text-xs text-muted-foreground">
-        {messages.enums.sequence[scan.mri_sequence]} · {messages.enums.plane[scan.plane]} ·{" "}
-        {scan.is_low_confidence ? m.lowFlag : m.uploaded(formatDate(scan.created_at))}
-      </p>
-    </Link>
-  );
-}
+const TAGLINES = {
+  radiologist: m.taglineDoctor,
+  technician: m.taglineTech,
+  admin: m.taglineAdmin,
+} as const;
 
 export default function DashboardPage() {
   const { user } = useAuth();
   const load = useCallback(() => apiClient.dashboardStats(), []);
   const { data, error, loading, reload } = useAsync(load);
-  const [filter, setFilter] = useState<Filter>("all");
-  const recentRef = useRef<HTMLElement>(null);
-  const today = formatLongDate(new Date());
 
-  const recent = data?.recent_scans ?? null;
-  const pending = data?.pending_review_scans ?? [];
-  const rows =
-    filter === "all"
-      ? recent
-      : filter === "pending_review"
-        ? (data?.pending_review_scans ?? null)
-        : (recent?.filter((s) => s.status === filter) ?? null);
+  const now = new Date();
+  const weekAgo = new Date(now.getTime() - 6 * 86400000);
+  const short = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "2-digit" });
+  const isAdmin = user?.role === "admin";
+  const dateLabel = isAdmin
+    ? `${short(weekAgo)} \u2013 ${short(now)}, ${now.getFullYear()}`
+    : now.toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" });
 
-  function openQueue() {
-    setFilter("pending_review");
-    recentRef.current?.scrollIntoView({ behavior: "smooth" });
-  }
+  const stats = [
+    { label: m.statTotalScans, value: data?.total_scans, icon: Brain, trend: data?.scans_trend, hint: m.statHintToday },
+    {
+      label: m.statPendingReview,
+      value: data?.pending_review,
+      icon: ClipboardCheck,
+      trend: data?.pending_trend,
+      hint: data ? m.statHintLow(data.low_confidence_pending) : undefined,
+    },
+    { label: m.statTumorSuspected, value: data?.ai_flagged, icon: AlertTriangle, trend: data?.flagged_trend, hint: m.statHintTumor },
+    { label: m.statTotalPatients, value: data?.total_patients, icon: Users, trend: data?.patients_trend, hint: m.statHintPatients },
+  ];
 
   return (
     <>
       <div className="rise">
-        <PageHeader
-          title={greeting(user?.full_name ?? "", user?.role === "radiologist")}
-          subtitle={data ? m.subtitleReview(today, data.pending_review) : today}
+        <DashboardHeader
+          title={
+            isAdmin && user
+              ? m.welcome(user.full_name)
+              : greeting(user?.full_name ?? "", user?.role === "radiologist")
+          }
+          subtitle={TAGLINES[user?.role ?? "admin"]}
+          dateLabel={dateLabel}
           actions={
-            <Button asChild size="lg">
-              <Link href="/scans/new">{m.newScan}</Link>
-            </Button>
+            user?.role === "technician" ? (
+              <Button asChild size="lg">
+                <Link href="/scans/new">{m.newScan}</Link>
+              </Button>
+            ) : undefined
           }
         />
       </div>
+
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {[
-          {
-            label: m.statTodayScans,
-            value: data?.todays_scans,
-            icon: CalendarDays,
-            hint: m.statHintToday,
-          },
-          {
-            label: m.statPendingReview,
-            value: data?.pending_review,
-            icon: ClipboardCheck,
-            hint: data ? m.statHintLow(data.low_confidence_pending) : undefined,
-            iconClassName: "text-[#8a5a00]",
-          },
-          {
-            label: m.statTumorSuspected,
-            value: data?.tumor_suspected_today,
-            icon: ScanSearch,
-            hint: m.statHintTumor,
-            iconClassName: "text-info",
-          },
-          {
-            label: m.statTotalPatients,
-            value: data?.total_patients,
-            icon: FolderOpen,
-            hint: m.statHintPatients,
-            iconClassName: "text-foreground",
-          },
-        ].map((card, i) => (
+        {stats.map((card, i) => (
           <div key={card.label} className="rise" style={{ animationDelay: `${i * 90}ms` }}>
             <StatCard {...card} value={card.value ?? null} />
           </div>
         ))}
       </div>
+
+      {error && (
+        <p role="alert" className="text-danger">
+          {messages.errors.loadFailed}{" "}
+          <button type="button" onClick={reload} className="font-semibold underline">
+            {messages.common.retry}
+          </button>
+        </p>
+      )}
+      {loading && !data && <p className="text-muted-foreground">{messages.common.loading}</p>}
+
+      {data && (
+        <Reveal>
+          <Worklist scans={data.pending_review_scans} />
+        </Reveal>
+      )}
 
       {data && (
         <div className="grid gap-4 xl:grid-cols-3">
@@ -150,69 +115,15 @@ export default function DashboardPage() {
       )}
 
       {data && (
-        <section aria-labelledby="pending-title" className="space-y-3 pt-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="flex items-center gap-2 text-xl font-semibold">
-              <span id="pending-title">{m.pendingReview}</span>
-              <span className="rounded-full bg-primary px-2 text-xs text-primary-foreground">
-                <CountUp value={data.pending_review} />
-              </span>
-            </h2>
-            <button type="button" onClick={openQueue} className="font-semibold text-primary">
-              {m.openQueue}
-            </button>
-          </div>
-          {pending.length === 0 ? (
-            <p className="text-muted-foreground">{m.emptyPending}</p>
-          ) : (
-            <div className="grid gap-4 md:grid-cols-3">
-              {pending.slice(0, QUEUE_SIZE).map((scan, i) => (
-                <Reveal key={scan.id} delay={i * 120}>
-                  <QueueCard scan={scan} />
-                </Reveal>
-              ))}
-            </div>
-          )}
-        </section>
-      )}
-
-      <section ref={recentRef} aria-labelledby="recent-title" className="space-y-3 pt-2">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-3">
-            <h2 id="recent-title" className="text-xl font-semibold">
-              {m.recentScans}
-            </h2>
-            <div
-              role="group"
-              aria-label={m.filterLabel}
-              className="flex gap-1 rounded-full border border-border bg-muted p-1"
-            >
-              {FILTERS.map(([id, label]) => (
-                <button
-                  key={id}
-                  type="button"
-                  aria-pressed={filter === id}
-                  onClick={() => setFilter(id)}
-                  className={`rounded-full px-3 py-0.5 text-xs font-semibold transition-colors ${filter === id ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
-          <Link href="/patients" className="font-semibold text-primary">
-            {m.viewPatients}
-          </Link>
+        <div className="grid gap-4 xl:grid-cols-5">
+          <Reveal className="min-w-0 xl:col-span-2">
+            <PriorityQueue scans={data.pending_review_scans} pending={data.pending_review} />
+          </Reveal>
+          <Reveal delay={150} className="min-w-0 xl:col-span-3">
+            <RecentScansCard scans={data.recent_scans} />
+          </Reveal>
         </div>
-        <ScanTable
-          scans={rows}
-          loading={loading}
-          error={error}
-          emptyText={m.emptyScans}
-          caption={m.recentScans}
-          onRetry={reload}
-        />
-      </section>
+      )}
     </>
   );
 }
