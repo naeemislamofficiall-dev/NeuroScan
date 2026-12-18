@@ -7,7 +7,6 @@ export const SEARCH_DEBOUNCE_MS = 400;
 export const SEARCH_MIN_CHARS = 2;
 export const PAGE_SIZE = 20;
 export const AUDIT_PAGE_SIZE = 50;
-const RECENT_SCANS_LIMIT = 10;
 
 export const MAX_UPLOAD_MB = 20;
 const BYTES_PER_MB = 1024 * 1024;
@@ -19,7 +18,6 @@ export const ACCEPTED_IMAGE_EXTENSIONS = [".jpg", ".jpeg", ".png"] as const;
 export const PASSWORD_MIN_LENGTH = 10;
 export const PROCESSING_POLL_MS = 3000;
 export const MOCK_PROCESSING_MS = 3000;
-const LOW_SCORE_PERCENT_DIGITS = 0;
 
 export const VIEWER_ZOOM_STEP = 0.25;
 export const VIEWER_ZOOM_MIN = 0.5;
