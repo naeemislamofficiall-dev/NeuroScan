@@ -8,4 +8,5 @@ scikit-learn
 onnx
 onnxruntime
 matplotlib
-# torch / torchvision: install the CPU or CUDA build that fits your machine
+torch
+torchvision

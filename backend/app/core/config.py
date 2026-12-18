@@ -25,11 +25,12 @@ class Settings(BaseSettings):
     cookie_secure: bool = False
     login_max_attempts: int = 5
     login_lock_minutes: int = 15
+    login_ip_max_attempts: int = 30
+    login_ip_window_seconds: int = 60
 
     seed_admin_email: str = "admin@example.com"
     seed_admin_password: str = ""
     seed_admin_name: str = "System Admin"
-    seed_admin_must_change_password: bool = False
 
     predictor_backend: Literal["mock", "onnx"] = "mock"
     model_path: str = "ml/models/classifier_v1.onnx"
@@ -40,6 +41,9 @@ class Settings(BaseSettings):
     max_upload_mb: int = 20
 
     cors_origins: str = "http://localhost:3000"
+
+    env: str = "prod"
+    enable_docs: bool = False
 
     @property
     def max_upload_bytes(self) -> int:

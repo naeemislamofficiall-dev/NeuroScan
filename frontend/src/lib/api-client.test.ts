@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiError, apiClient } from "./api-client";
+import { apiClient, reportDownloadUrl } from "./api-client";
 import { resetMockStateForTests } from "./mock/store";
 
 function respond(status: number, body: unknown = {}): Response {
@@ -16,11 +16,10 @@ describe("apiClient", () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it("falls back to mock data when a non-auth call returns 501", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(respond(501)));
-    const page = await apiClient.listPatients();
-    expect(page.items.length).toBeGreaterThan(0);
-    expect(page.items[0]).toHaveProperty("patient_code");
+  it("shows an error, not sample data, when a real endpoint answers 501", async () => {
+    const error = { error: { code: "not_implemented", message: "x", correlation_id: "c" } };
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(respond(501, error)));
+    await expect(apiClient.listPatients()).rejects.toMatchObject({ status: 501 });
   });
 
   it("never mocks auth calls", async () => {
@@ -32,19 +31,12 @@ describe("apiClient", () => {
     });
   });
 
-  it("turns a processing mock scan into a result", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(respond(501)));
-    const patient = (await apiClient.listPatients()).items[0];
-    const form = new File([new Uint8Array([1])], "a.png");
-    const scan = await apiClient.createScan({
-      patient_id: patient.id,
-      scan_date: "2026-01-01",
-      mri_sequence: "t1",
-      plane: "axial",
-      acknowledge_warnings: false,
-      file: form,
-    });
-    expect(scan.status).toBe("processing");
-    expect(ApiError).toBeDefined();
+  it("does not use sample data when the server is unreachable", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("failed")));
+    await expect(apiClient.getScan("1")).rejects.toMatchObject({ status: 0, code: "network" });
+  });
+
+  it("points the report download at the real endpoint", () => {
+    expect(reportDownloadUrl("abc")).toMatch(/\/reports\/abc\/download$/);
   });
 });

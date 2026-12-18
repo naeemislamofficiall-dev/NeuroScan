@@ -30,8 +30,8 @@ def test_role_matrix(client, make_user, login, role, method, path, allowed):
     kwargs = {"json": REVIEW_BODY} if path.endswith("/review") else {}
     response = getattr(client, method)(path, **kwargs)
     if role in allowed:
-        # Passed the role check. The feature itself is not built yet.
-        assert response.status_code == 501, (role, path)
+        # Passed the role check. The random id may then give 404 or 422, never 401/403.
+        assert response.status_code not in (401, 403), (role, path)
     else:
         assert response.status_code == 403, (role, path)
         assert response.json()["error"]["code"] == "forbidden"

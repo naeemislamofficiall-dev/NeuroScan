@@ -31,14 +31,14 @@ function startsWith(bytes: Uint8Array, magic: readonly number[]): boolean {
 }
 
 /** Compare the real file header with the extension, not only the name. */
-export async function contentMatchesExtension(file: File): Promise<boolean> {
+async function contentMatchesExtension(file: File): Promise<boolean> {
   const bytes = new Uint8Array(await file.slice(0, PNG_MAGIC.length).arrayBuffer());
   const ext = extensionOf(file.name);
   if (ext === ".png") return startsWith(bytes, PNG_MAGIC);
   return startsWith(bytes, JPEG_MAGIC);
 }
 
-export async function sha256Hex(file: File): Promise<string> {
+async function sha256Hex(file: File): Promise<string> {
   const digest = await crypto.subtle.digest(SHA256_ALGORITHM, await file.arrayBuffer());
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
@@ -60,7 +60,7 @@ function loadBitmap(file: File): Promise<HTMLImageElement> {
 }
 
 /** Colour images are unlikely to be MRI slices. A heuristic only, so it warns and never blocks. */
-export function looksColourful(img: HTMLImageElement): boolean {
+function looksColourful(img: HTMLImageElement): boolean {
   const canvas = document.createElement("canvas");
   canvas.width = GRAYSCALE_SAMPLE_SIDE_PX;
   canvas.height = GRAYSCALE_SAMPLE_SIDE_PX;
