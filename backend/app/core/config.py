@@ -31,7 +31,6 @@ class Settings(BaseSettings):
     seed_admin_email: str = "admin@example.com"
     seed_admin_password: str = ""
     seed_admin_name: str = "System Admin"
-    seed_admin_must_change_password: bool = False
 
     predictor_backend: Literal["mock", "onnx"] = "mock"
     model_path: str = "ml/models/classifier_v1.onnx"

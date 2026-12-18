@@ -10,11 +10,6 @@ export type PredictedClass = "glioma" | "meningioma" | "pituitary" | "no_tumor";
 export type ReviewDecision = "agree" | "disagree" | "needs_further_tests";
 export type ImageKind = "image" | "overlay" | "mask";
 
-interface ErrorBody {
-  code: string;
-  message: string;
-  correlation_id: string;
-}
 
 export interface Page<T> {
   items: T[];
