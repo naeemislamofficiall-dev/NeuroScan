@@ -4,13 +4,13 @@ export type Role = "admin" | "technician" | "radiologist";
 export type Gender = "male" | "female" | "other";
 export type MriSequence = "t1" | "t1c" | "t2" | "flair" | "unknown";
 export type ScanPlane = "axial" | "sagittal" | "coronal" | "unknown";
-export type ScanStatus = "processing" | "pending_review" | "reviewed" | "failed";
-export type Detection = "tumor_suspected" | "no_tumor_suspected";
+type ScanStatus = "processing" | "pending_review" | "reviewed" | "failed";
+type Detection = "tumor_suspected" | "no_tumor_suspected";
 export type PredictedClass = "glioma" | "meningioma" | "pituitary" | "no_tumor";
 export type ReviewDecision = "agree" | "disagree" | "needs_further_tests";
 export type ImageKind = "image" | "overlay" | "mask";
 
-export interface ErrorBody {
+interface ErrorBody {
   code: string;
   message: string;
   correlation_id: string;

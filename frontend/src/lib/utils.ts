@@ -30,7 +30,7 @@ export function formatScore(score: number | null | undefined): string {
   return score === null || score === undefined ? "-" : score.toFixed(SCORE_DECIMALS);
 }
 
-export function formatLongDate(date: Date): string {
+function formatLongDate(date: Date): string {
   return date.toLocaleDateString(undefined, {
     weekday: "long",
     year: "numeric",

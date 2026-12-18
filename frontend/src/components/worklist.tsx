@@ -29,7 +29,7 @@ function initials(name: string): string {
     .toUpperCase();
 }
 
-export function PriorityBadge({ priority }: { priority: Priority }) {
+function PriorityBadge({ priority }: { priority: Priority }) {
   return (
     <span
       className={cn(
