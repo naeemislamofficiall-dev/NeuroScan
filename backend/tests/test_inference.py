@@ -1,9 +1,9 @@
 import io
 
-from app.services.inference_service import predictor
+from ml.inference import get_predictor
 from PIL import Image
 
-from ml.inference import get_predictor
+from app.services.inference_service import predictor
 
 
 def _png(color: int) -> bytes:

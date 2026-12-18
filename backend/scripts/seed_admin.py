@@ -36,7 +36,7 @@ def main() -> int:
                 password_hash=hash_password(settings.seed_admin_password),
                 role=Role.ADMIN,
                 is_active=True,
-                must_change_password=settings.seed_admin_must_change_password,
+                must_change_password=True,
             )
         )
         db.commit()

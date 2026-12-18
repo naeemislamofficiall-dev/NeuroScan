@@ -1,9 +1,10 @@
 from logging.config import fileConfig
 
+from sqlalchemy import create_engine
+
 from alembic import context
 from app.core.config import get_settings
 from app.models import Base
-from sqlalchemy import create_engine
 
 config = context.config
 if config.config_file_name:

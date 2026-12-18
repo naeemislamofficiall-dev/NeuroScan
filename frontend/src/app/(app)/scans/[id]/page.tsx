@@ -105,8 +105,8 @@ export default function ScanResultPage() {
       <PatientHeader
         name={data.patient_name}
         patientCode={data.patient_code}
-        age={data.patient_age}
-        gender={data.patient_gender}
+        age={data.patient_age ?? 0}
+        gender={data.patient_gender ?? ""}
         scanDate={data.scan_date}
       />
       <Button asChild variant="outline">

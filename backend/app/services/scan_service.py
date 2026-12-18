@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from app.core.config import MIN_IMAGE_SIDE_PX, get_settings
 from app.core.errors import ApiError
 from app.models import Patient, Prediction, Review, Scan, User
-from app.models.enums import MriSequence, ReviewDecision, ScanPlane, ScanStatus
+from app.models.enums import Detection, MriSequence, ReviewDecision, ScanPlane, ScanStatus
 from app.schemas.scan import PredictionOut, ReviewOut, ScanDetail, ScanSummary
 from app.services import inference_service, storage_service
 
@@ -23,6 +23,16 @@ logger = logging.getLogger(__name__)
 ALLOWED_FORMATS = {"JPEG": "jpg", "PNG": "png"}
 ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png"}
 ANALYSIS_FAILED_MESSAGE = "Analysis failed. Please try again."
+MAX_IMAGE_PIXELS = 40_000_000
+HIGH_PRIORITY_SCORE = 0.80
+
+
+def is_high_priority(prediction: Prediction | None) -> bool:
+    return bool(
+        prediction
+        and prediction.detection == Detection.TUMOR_SUSPECTED
+        and prediction.score >= HIGH_PRIORITY_SCORE
+    )
 
 
 def read_and_validate(file: UploadFile) -> tuple[bytes, str]:
@@ -36,10 +46,13 @@ def read_and_validate(file: UploadFile) -> tuple[bytes, str]:
         raise ApiError(413, "file_too_large", f"File is larger than {settings.max_upload_mb} MB.")
     try:
         with Image.open(io.BytesIO(data)) as image:
-            image.verify()
-        with Image.open(io.BytesIO(data)) as image:
             width, height = image.size
             image_format = image.format or ""
+            if width * height > MAX_IMAGE_PIXELS:
+                raise ApiError(422, "image_too_large", "Image resolution is too large.")
+            image.verify()
+    except Image.DecompressionBombError as exc:
+        raise ApiError(422, "image_too_large", "Image resolution is too large.") from exc
     except (UnidentifiedImageError, OSError, SyntaxError) as exc:
         raise ApiError(422, "invalid_image", "This file is not a readable image.") from exc
     if image_format not in ALLOWED_FORMATS:
@@ -162,6 +175,10 @@ def summary_out(db: Session, scan: Scan, patient: Patient) -> ScanSummary:
         predicted_class=prediction.predicted_class if prediction else None,
         score=prediction.score if prediction else None,
         created_at=scan.created_at,
+        is_low_confidence=bool(prediction and prediction.is_low_confidence),
+        patient_age=patient.age,
+        patient_gender=patient.gender.value,
+        is_high_priority=is_high_priority(prediction),
     )
 
 
@@ -178,8 +195,6 @@ def detail_out(db: Session, scan: Scan) -> ScanDetail:
     base = summary_out(db, scan, patient)
     return ScanDetail(
         **base.model_dump(),
-        patient_age=patient.age,
-        patient_gender=patient.gender.value,
         error_message=scan.error_message,
         latest_prediction=prediction_out(latest) if latest else None,
         previous_predictions=[prediction_out(p) for p in older],

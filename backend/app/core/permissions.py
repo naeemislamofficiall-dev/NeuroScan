@@ -19,7 +19,7 @@ def set_session_cookie(response: Response, user: User) -> None:
     settings = get_settings()
     response.set_cookie(
         settings.cookie_name,
-        create_session_token(str(user.id)),
+        create_session_token(str(user.id), user.token_version),
         max_age=settings.session_idle_minutes * 60,
         httponly=True,
         secure=settings.cookie_secure,
@@ -30,9 +30,9 @@ def set_session_cookie(response: Response, user: User) -> None:
 
 def _authenticate(request: Request, response: Response, db: Session) -> User:
     token = request.cookies.get(get_settings().cookie_name)
-    user_id = decode_session_token(token) if token else None
-    user = user_service.get_by_id(db, user_id) if user_id else None
-    if user is None or not user.is_active:
+    claims = decode_session_token(token) if token else None
+    user = user_service.get_by_id(db, claims[0]) if claims else None
+    if user is None or not user.is_active or user.token_version != claims[1]:
         raise ApiError(401, "not_authenticated")
     # Sliding expiry: every request renews the cookie, so 30 idle minutes ends the session.
     set_session_cookie(response, user)

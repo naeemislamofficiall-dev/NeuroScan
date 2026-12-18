@@ -55,6 +55,7 @@ def logout(
     db: DbSession,
     user: Annotated[User, Depends(current_user_any_state)],
 ) -> MessageResponse:
+    user.token_version += 1
     audit_service.record(db, AuditAction.LOGOUT, request, user_id=user.id)
     db.commit()
     response.delete_cookie(get_settings().cookie_name, path="/")
@@ -70,6 +71,7 @@ def me(user: Annotated[User, Depends(current_user_any_state)]) -> User:
 def change_password(
     body: ChangePasswordRequest,
     request: Request,
+    response: Response,
     db: DbSession,
     user: Annotated[User, Depends(current_user_any_state)],
 ) -> MessageResponse:
@@ -77,6 +79,8 @@ def change_password(
         raise ApiError(400, "wrong_current_password", "Current password is incorrect.")
     user.password_hash = hash_password(body.new_password)
     user.must_change_password = False
+    user.token_version += 1
     audit_service.record(db, AuditAction.PASSWORD_CHANGE, request, user_id=user.id)
     db.commit()
+    set_session_cookie(response, user)
     return MessageResponse(message="Password changed.")

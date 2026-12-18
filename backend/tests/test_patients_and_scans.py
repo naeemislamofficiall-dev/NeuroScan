@@ -1,11 +1,12 @@
 import io
 import re
 
-from app.models import AuditLog, Prediction
-from app.models.enums import Role
 from PIL import Image
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+
+from app.models import AuditLog, Prediction
+from app.models.enums import Role
 
 PATIENT = {"full_name": "Test Patient", "age": 45, "gender": "female", "phone": "01700000000"}
 
@@ -21,10 +22,18 @@ def _login(client, make_user, login, role: Role):
     assert login(f"{role.value}@example.com").status_code == 200
 
 
-def _create_patient(client) -> dict:
-    response = client.post("/api/patients", json=PATIENT)
+def _create_patient(client, confirm: bool = True) -> dict:
+    response = client.post("/api/patients", json=PATIENT, params={"confirm_duplicate": confirm})
     assert response.status_code == 201
     return response.json()
+
+
+def test_duplicate_patient_needs_confirmation(client, make_user, login):
+    _login(client, make_user, login, Role.ADMIN)
+    _create_patient(client)
+    assert client.post("/api/patients", json=PATIENT).status_code == 409
+    again = client.post("/api/patients", json=PATIENT, params={"confirm_duplicate": True})
+    assert again.status_code == 201
 
 
 def _upload(client, patient_id: str, data: bytes | None = None, name: str = "scan.png"):
@@ -147,3 +156,11 @@ def test_dashboard_stats(client, make_user, login):
     assert stats["todays_scans"] == 1
     assert stats["pending_review"] == 1
     assert len(stats["recent_scans"]) == 1
+
+
+def test_logout_invalidates_old_token(client, make_user, login):
+    _login(client, make_user, login, Role.TECHNICIAN)
+    old_cookie = client.cookies.get("neuroscan_session")
+    assert client.post("/api/auth/logout").status_code == 200
+    client.cookies.set("neuroscan_session", old_cookie)
+    assert client.get("/api/auth/me").status_code == 401
