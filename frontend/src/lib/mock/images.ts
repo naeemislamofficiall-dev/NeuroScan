@@ -19,7 +19,7 @@ function seedFrom(id: string): number {
   return [...id].reduce((sum, ch) => sum + ch.charCodeAt(0), 0);
 }
 
-export function blobFor(id: string): Blob {
+function blobFor(id: string): Blob {
   const seed = seedFrom(id);
   return { x: 280 + (seed % 90), y: 200 + ((seed * 7) % 100), r: 50 + (seed % 25) };
 }
