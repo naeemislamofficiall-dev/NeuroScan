@@ -8,7 +8,7 @@ import { messages } from "@/constants/messages";
 import { apiClient } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth";
 
-const SEARCH_PLACEHOLDER = "Search patients, scans, reports...";
+const SEARCH_PLACEHOLDER = "Search patients...";
 const ROLE_LABEL = {
   admin: "Administrator",
   radiologist: "Radiologist",
@@ -76,7 +76,7 @@ export function TopBar() {
     .toUpperCase();
 
   return (
-    <header className="flex items-center gap-4 border-b border-border bg-primary px-4 py-2 text-primary-foreground">
+    <header className="flex items-center gap-4 border-b border-border bg-surface px-4 py-2 text-foreground">
       <Link href="/dashboard" className="flex shrink-0 items-center gap-2 font-semibold">
         <Brain className="h-6 w-6" aria-label={messages.app.logoAlt} />
         <span className="hidden sm:inline">{messages.app.name}</span>
@@ -93,7 +93,7 @@ export function TopBar() {
           onChange={(e) => setQ(e.target.value)}
           placeholder={SEARCH_PLACEHOLDER}
           aria-label={SEARCH_PLACEHOLDER}
-          className="min-h-0 w-full rounded-lg border border-transparent bg-surface py-2 pl-9 pr-16 text-sm text-foreground placeholder:text-muted-foreground"
+          className="min-h-0 w-full rounded-lg border border-border bg-background py-2 pl-9 pr-16 text-sm text-foreground placeholder:text-muted-foreground"
         />
         <kbd className="absolute right-3 top-1/2 -translate-y-1/2 rounded border border-border px-1.5 text-[11px] text-muted-foreground">
           Ctrl K
@@ -102,9 +102,9 @@ export function TopBar() {
 
       <div className="ml-auto flex items-center gap-3" aria-label={messages.topBar.userMenu}>
         <Link
-          href="/scans/new"
+          href="/dashboard"
           aria-label={`${pending} pending review`}
-          className="relative rounded-full p-2 transition hover:bg-white/10"
+          className="relative rounded-full p-2 transition hover:bg-muted"
         >
           <Bell className="h-5 w-5" aria-hidden />
           {pending > 0 && (
@@ -120,9 +120,9 @@ export function TopBar() {
               aria-haspopup="menu"
               aria-expanded={open}
               onClick={() => setOpen((v) => !v)}
-              className="flex min-h-0 items-center gap-2 rounded-lg px-2 py-1 transition hover:bg-white/10"
-            >
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-surface text-sm font-bold text-primary">
+              className="flex min-h-0 items-center gap-2 rounded-lg px-2 py-1 transition hover:bg-muted"
+              >
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
                 {initials}
               </span>
               <span className="hidden text-left leading-tight sm:block">
