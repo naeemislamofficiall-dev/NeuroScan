@@ -25,7 +25,7 @@ export function StatCard({ label, value, icon: Icon, hint, alert, iconClassName,
         <p className="font-medium text-muted-foreground">{label}</p>
         {Icon && (
           <Icon
-            className={cn("h-5 w-5 shrink-0", highlight ? "text-danger" : "text-primary", iconClassName)}
+              className={cn("h-8 w-8 shrink-0", highlight ? "text-danger" : "text-primary", iconClassName)}
             aria-hidden
           />
         )}
