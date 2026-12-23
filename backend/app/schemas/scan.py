@@ -28,6 +28,7 @@ class PredictionOut(ApiModel):
     inference_ms: int
     is_latest: bool
     created_at: datetime
+    is_low_confidence: bool = False
 
 
 class ReviewOut(ApiModel):
@@ -53,6 +54,9 @@ class ScanSummary(ApiModel):
     predicted_class: PredictedClass | None = None
     score: float | None = None
     created_at: datetime
+    patient_age: int | None = None
+    patient_gender: str | None = None
+    is_high_priority: bool = False
 
 
 class ScanDetail(ScanSummary):
@@ -63,6 +67,8 @@ class ScanDetail(ScanSummary):
     previous_predictions: list[PredictionOut] = []
     review: ReviewOut | None = None
     low_confidence_banner: bool = False
+    patient_age: int
+    patient_gender: str
 
 
 class ScanCreateForm(BaseModel):

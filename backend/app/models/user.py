@@ -18,5 +18,6 @@ class User(IdMixin, TimestampMixin, Base):
     failed_attempts: Mapped[int] = mapped_column(Integer, default=0)
     locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     must_change_password: Mapped[bool] = mapped_column(Boolean, default=False)
+    token_version: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     # Not in the guide's column list, but the user table in section 4.9 shows "Last login".
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

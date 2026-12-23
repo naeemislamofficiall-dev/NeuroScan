@@ -14,18 +14,18 @@ Interactive docs: `/api/docs` on the backend.
 | POST | `/api/auth/logout` | All (logged in) | implemented |  |
 | GET | `/api/auth/me` | All (logged in) | implemented |  |
 | POST | `/api/auth/change-password` | All (logged in) | implemented |  |
-| GET | `/api/patients` | All | 501 | TODO: search (min 2 chars), filters, 20 per page, hide archived. |
-| POST | `/api/patients` | All | 501 | TODO: patient_code NC-YYYY-00001, duplicate warning, audit PATIENT_CREATE. |
-| GET | `/api/patients/{patient_id}` | All | 501 |  |
-| PUT | `/api/patients/{patient_id}` | All | 501 | TODO: audit PATIENT_EDIT. patient_code is never editable. |
-| POST | `/api/patients/{patient_id}/archive` | Admin | 501 | TODO: set is_archived, audit PATIENT_ARCHIVE. Archive, never delete. |
-| POST | `/api/scans` | All | 501 | TODO: validate extension AND content, size, min 128 px, hash warning, then analyze. |
-| GET | `/api/scans/{scan_id}` | All | 501 | TODO: scan, latest prediction, review. Audit RESULT_VIEW. |
-| GET | `/api/scans/{scan_id}/image` | All | 501 | Login required. TODO: stream the file via storage_service.resolve. |
-| GET | `/api/scans/{scan_id}/overlay` | All | 501 |  |
-| GET | `/api/scans/{scan_id}/mask` | All | 501 |  |
-| POST | `/api/scans/{scan_id}/reanalyze` | Admin | 501 | TODO: new prediction row, old one gets is_latest = false. Audit SCAN_REANALYZE. |
-| POST | `/api/scans/{scan_id}/review` | Radiologist | 501 | Only a Radiologist may save. TODO: new Review row, status reviewed, audit REVIEW_SAVE. |
+| GET | `/api/patients` | All | implemented |  |
+| POST | `/api/patients` | All | implemented |  |
+| GET | `/api/patients/{patient_id}` | All | implemented |  |
+| PUT | `/api/patients/{patient_id}` | All | implemented |  |
+| POST | `/api/patients/{patient_id}/archive` | Admin | implemented | Archive, never delete. Archived patients leave normal lists. |
+| POST | `/api/scans` | All | implemented | Validate, store under a random name, analyze, save the AI result. |
+| GET | `/api/scans/{scan_id}` | All | implemented |  |
+| GET | `/api/scans/{scan_id}/image` | All | implemented | Login required. The path never leaves the server. |
+| GET | `/api/scans/{scan_id}/overlay` | All | implemented |  |
+| GET | `/api/scans/{scan_id}/mask` | All | implemented |  |
+| POST | `/api/scans/{scan_id}/reanalyze` | Admin | implemented | Adds a new prediction. Older ones are kept with is_latest = false. |
+| POST | `/api/scans/{scan_id}/review` | Radiologist | implemented | Only a Radiologist may save. The AI result is not changed. |
 | POST | `/api/scans/{scan_id}/report` | All | 501 | TODO: Technician only gets reviewed reports (guide section 5). Audit REPORT_GENERATE. |
 | GET | `/api/reports` | All | 501 |  |
 | GET | `/api/reports/{report_id}/download` | All | 501 | TODO: audit REPORT_DOWNLOAD. Technician may only download reviewed reports. |
@@ -33,4 +33,4 @@ Interactive docs: `/api/docs` on the backend.
 | POST | `/api/admin/users` | Admin | 501 | TODO: unique email, must_change_password = True, audit USER_CREATE. |
 | PUT | `/api/admin/users/{user_id}` | Admin | 501 | TODO: no self role change or deactivate, keep the last admin, audit USER_CHANGE. |
 | GET | `/api/admin/audit` | Admin | 501 | Read only. TODO: filters, and format=csv for Export CSV (audit AUDIT_EXPORT). |
-| GET | `/api/dashboard/stats` | All | 501 |  |
+| GET | `/api/dashboard/stats` | All | implemented |  |

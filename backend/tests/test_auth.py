@@ -124,7 +124,7 @@ def test_change_password(client, db: Session, make_user, login):
     assert ok.status_code == 200
     db.refresh(user)
     assert user.must_change_password is False
-    assert client.get("/api/patients").status_code == 501  # allowed through, not built yet
+    assert client.get("/api/patients").status_code == 200
 
 
 def test_auth_events_are_audited(client, db: Session, make_user, login):

@@ -1,0 +1,65 @@
+{
+  "model": "baseline_cnn",
+  "test_images": 1056,
+  "per_class": {
+    "glioma": {
+      "precision": 0.8663366336633663,
+      "recall": 0.6505576208178439,
+      "f1-score": 0.7430997876857749,
+      "support": 269.0
+    },
+    "meningioma": {
+      "precision": 0.6875,
+      "recall": 0.44981412639405205,
+      "f1-score": 0.5438202247191011,
+      "support": 269.0
+    },
+    "pituitary": {
+      "precision": 0.5341614906832298,
+      "recall": 0.9735849056603774,
+      "f1-score": 0.6898395721925134,
+      "support": 265.0
+    },
+    "no_tumor": {
+      "precision": 0.9794871794871794,
+      "recall": 0.7549407114624506,
+      "f1-score": 0.8526785714285714,
+      "support": 253.0
+    }
+  },
+  "accuracy": 0.7054924242424242,
+  "macro_f1": 0.7073595390064902,
+  "roc_auc_ovr": 0.9188484355396204,
+  "confusion_matrix": [
+    [
+      175,
+      41,
+      51,
+      2
+    ],
+    [
+      14,
+      121,
+      133,
+      1
+    ],
+    [
+      5,
+      1,
+      258,
+      1
+    ],
+    [
+      8,
+      13,
+      41,
+      191
+    ]
+  ],
+  "class_order": [
+    "glioma",
+    "meningioma",
+    "pituitary",
+    "no_tumor"
+  ]
+}
