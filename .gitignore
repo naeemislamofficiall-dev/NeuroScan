@@ -36,3 +36,5 @@ ml/models/*
 .DS_Store
 .vscode/
 .idea/
+
+frontend.zip

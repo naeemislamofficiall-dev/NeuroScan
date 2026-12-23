@@ -4,24 +4,24 @@
 @tailwind utilities;
 
 :root {
-  --background: 40 20% 98%;
-  --foreground: 222 30% 14%;
+  --background: 204 33% 96%;
+  --foreground: 206 45% 13%;
   --surface: 0 0% 100%;
-  --border: 220 14% 86%;
-  --muted: 220 14% 94%;
-  --muted-foreground: 220 10% 38%;
-  --primary: 218 80% 28%;
+  --border: 204 22% 87%;
+  --muted: 204 28% 93%;
+  --muted-foreground: 206 16% 38%;
+  --primary: 199 85% 28%;
   --primary-foreground: 0 0% 100%;
   --warning: 38 95% 50%;
   --warning-foreground: 30 80% 14%;
   --danger: 0 72% 45%;
   --danger-foreground: 0 0% 100%;
-  --success: 142 60% 28%;
+  --success: 156 65% 25%;
   --success-foreground: 0 0% 100%;
   --info: 210 80% 40%;
   --info-foreground: 0 0% 100%;
-  --viewer: 222 25% 8%;
-  --ring: 218 90% 55%;
+  --viewer: 206 35% 8%;
+  --ring: 199 90% 40%;
 }
 
 body {

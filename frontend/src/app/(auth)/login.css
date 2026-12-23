@@ -1,0 +1,106 @@
+.login-stage {
+  --background: 195 70% 8%;
+  --foreground: 190 40% 95%;
+  --primary: 187 85% 55%;
+  --primary-foreground: 200 70% 8%;
+  --muted-foreground: 192 25% 72%;
+  position: relative;
+  min-height: 100vh;
+  overflow: hidden;
+  color: hsl(var(--foreground));
+}
+.login-stage .bg-surface {
+  --background: 204 33% 96%;
+  --foreground: 206 45% 13%;
+  --primary: 190 85% 24%;
+  --primary-foreground: 0 0% 100%;
+  --muted-foreground: 206 16% 38%;
+  --surface: 195 60% 94%;
+  color: hsl(var(--foreground));
+  box-shadow: 0 0 30px #7eeeff80, 0 0 110px #19d3f066;
+}
+.login-content { position: relative; z-index: 1; animation: login-in 600ms 1.9s ease-out both; }
+.login-content input:focus { box-shadow: 0 0 0 2px #35dcf5, 0 0 20px #35dcf5cc; }
+.login-content button[type="submit"]:not(:disabled):hover { box-shadow: 0 0 26px 4px #35dcf599; }
+
+.brain-scene {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, #0b4a5e, #062633 45%, #031119 80%);
+}
+.brain-net { position: absolute; inset: 0; width: 100%; height: 100%; }
+.brain-net line { stroke: #2bbcd6; stroke-width: 1; opacity: 0.14; }
+.brain-net circle { fill: #4fe3ff; opacity: 0.5; animation: twinkle 3s ease-in-out infinite alternate; }
+
+.brain-scene img { position: absolute; max-width: none; mix-blend-mode: screen; }
+.brain-center {
+  --w: min(52vw, 640px);
+  width: var(--w);
+  left: calc(50% - var(--w) / 2);
+  top: 50%;
+  translate: 0 -50%;
+}
+.brain-side { animation: draw 1s ease-in-out both, gone 250ms 1s forwards; }
+.brain-front { animation: pulse 700ms 950ms ease-out both; }
+.brain-half {
+  --h: min(66vh, 90vw, 580px);
+  --shift: clamp(200px, 25vw, 450px);
+  height: var(--h);
+  top: calc(50% - var(--h) / 2);
+}
+.brain-left { right: 50%; animation: split-left 800ms 1.45s cubic-bezier(0.6, 0, 0.2, 1) both; }
+.brain-right { left: 50%; animation: split-right 800ms 1.45s cubic-bezier(0.6, 0, 0.2, 1) both; }
+
+.brain-burst {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 100vmax;
+  height: 100vmax;
+  translate: -50% -50%;
+  background:
+    radial-gradient(circle, #dffbff 0, #4fe3ff88 6%, #19d3f02e 20%, transparent 45%),
+    repeating-conic-gradient(#8ff0ff1f 0 3deg, transparent 3deg 13deg);
+  mask-image: radial-gradient(circle, #000 8%, transparent 58%);
+  animation: burst 1.8s 1.35s ease-out both;
+}
+.brain-floor {
+  position: absolute;
+  inset: auto 25% 13%;
+  height: 3px;
+  border-radius: 50%;
+  background: #9df3ff;
+  filter: blur(2px);
+  box-shadow: 0 0 40px 14px #19d3f055;
+}
+
+.ecg { position: absolute; inset: auto 0 2%; height: 100px; overflow: hidden; }
+.ecg svg { width: 200%; height: 100%; fill: none; animation: ecg-run 7s linear infinite; }
+.ecg path { stroke-linejoin: round; stroke-linecap: round; }
+.ecg-aura { stroke: #19d3f0; stroke-width: 12px; opacity: 0.18; filter: blur(5px); }
+.ecg-mid { stroke: #35e4ff; stroke-width: 5px; opacity: 0.45; filter: blur(2px); }
+.ecg-core { stroke: #d4fbff; stroke-width: 1.6px; }
+
+@keyframes draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@keyframes gone { to { opacity: 0; } }
+@keyframes pulse {
+  0% { opacity: 0; scale: 0.94; }
+  35% { opacity: 1; scale: 1.06; filter: brightness(1.5); }
+  70% { opacity: 1; scale: 1; filter: brightness(1); }
+  100% { opacity: 0; }
+}
+@keyframes split-left { from { opacity: 0; } 20% { opacity: 1; } to { opacity: 0.8; transform: translateX(calc(-1 * var(--shift))); } }
+@keyframes split-right { from { opacity: 0; } 20% { opacity: 1; } to { opacity: 0.8; transform: translateX(var(--shift)); } }
+@keyframes burst { 0% { opacity: 0; scale: 0.2; } 35% { opacity: 1; scale: 1; } 100% { opacity: 0.45; scale: 1.1; } }
+@keyframes ecg-run { to { transform: translateX(-50%); } }
+@keyframes twinkle { to { opacity: 0.12; } }
+@keyframes login-in { from { opacity: 0; transform: scale(0.82); } }
+
+.login-stage.skip .brain-scene img,
+.login-stage.skip .brain-burst,
+.login-stage.skip .login-content { animation-delay: 0s; animation-duration: 1ms; }
+@media (prefers-reduced-motion: reduce) {
+  .login-stage * { animation-delay: 0s !important; animation-duration: 1ms !important; animation-iteration-count: 1 !important; }
+}
