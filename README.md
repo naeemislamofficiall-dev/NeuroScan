@@ -1,110 +1,256 @@
-# NeuroCare Screening Support
+<div align="center">
 
-Brain MRI tumor screening **decision-support** web app. It suggests; a Radiologist decides.
-This repository is the project skeleton: login, roles, database, mock AI flow and page
-layouts work. Most business logic is still a stub (see "Stubs and TODOs").
+# 🧠 NeuroScan
 
-Stack: Next.js (App Router) + TypeScript + Tailwind, FastAPI + SQLAlchemy 2 + Alembic,
-PostgreSQL, ONNX Runtime, Docker Compose.
+**AI-assisted brain MRI tumor screening. The AI suggests, a radiologist decides.**
 
-## Run with Docker
+Upload an MRI image, get an AI suggestion with per-class scores, record the doctor's review and generate a PDF report.
+
+<br>
+
+<img src="https://skillicons.dev/icons?i=nextjs,react,ts,tailwind,fastapi,py,postgres,pytorch,opencv,docker,githubactions,vercel&perline=12" alt="Next.js, React, TypeScript, Tailwind CSS, FastAPI, Python, PostgreSQL, PyTorch, OpenCV, Docker, GitHub Actions, Vercel">
+
+<br><br>
+
+[Screenshots](#-screenshots) • [Features](#-key-features) • [Tech Stack](#-tech-stack) • [Quick Start](#-quick-start) • [UI Preview](https://neuroscan-lemon.vercel.app)
+
+<br>
+
+<img src="docs/images/dashboard.png" alt="NeuroScan dashboard" width="100%">
+
+</div>
+
+> ⚠️ **Research and educational use only.** This is not a medical device and must not be used for diagnosis.
+
+---
+
+## 📋 Table of Contents
+
+- [Introduction](#-introduction)
+- [How It Works](#-how-it-works)
+- [Screenshots](#-screenshots)
+- [Key Features](#-key-features)
+- [Tech Stack](#-tech-stack)
+- [Model Performance](#-model-performance)
+- [Architecture](#️-architecture)
+- [Privacy & Security](#-privacy--security)
+- [Quick Start](#-quick-start)
+- [Testing](#-testing)
+- [Folder Structure](#-folder-structure)
+- [Limitations & Roadmap](#️-limitations--roadmap)
+
+---
+
+## 🚀 Introduction
+
+NeuroScan (shown in the app as **NeuroCare Screening Support**) is a decision-support web app for brain MRI screening.
+
+| | |
+|---|---|
+| **Input** | Brain MRI image (JPG or PNG, up to 20 MB) |
+| **Output** | Tumor suspected or not, possible type, score per class, PDF report |
+| **Classes** | Glioma, Meningioma, Pituitary tumor, No tumor |
+| **Roles** | Admin, Technician, Radiologist |
+| **Core rule** | The AI result is never edited. The doctor's review is a separate record |
+
+---
+
+## 🔄 How It Works
+
+```mermaid
+flowchart LR
+  A[👤 Select patient] --> B[📤 Upload MRI] --> C[🤖 AI analysis] --> D[🩺 Radiologist review] --> E[📄 PDF report]
+```
+
+---
+
+## 📸 Screenshots
+
+*All names and records are demo data. Scores shown are seeded sample values, not real model output.*
+
+### 🔐 Login
+<img src="docs/images/login.png" alt="Login page" width="100%">
+
+### 👥 Patients
+<img src="docs/images/patients.png" alt="Patient list" width="100%">
+
+### 📤 New Scan
+<img src="docs/images/new-scan.png" alt="New scan wizard" width="100%">
+
+### 🧠 AI Result and Doctor Review
+<img src="docs/images/result.png" alt="Scan viewer with AI result and review form" width="100%">
+
+### 📄 Reports
+<img src="docs/images/reports.png" alt="Report list" width="100%">
+
+### 🛡️ Admin: Users
+<img src="docs/images/users.png" alt="User management" width="100%">
+
+### 🧾 Admin: Audit Log
+<img src="docs/images/audit.png" alt="Audit log" width="100%">
+
+### 📱 Mobile
+<div align="center"><img src="docs/images/mobile.png" alt="Mobile dashboard" width="320"></div>
+
+---
+
+## ✨ Key Features
+
+| | Feature | What it does |
+|---|---|---|
+| 📊 | **Dashboard** | Worklist, priority queue, scan activity and result overview |
+| 👥 | **Patient records** | Search, filter, add, edit and archive patients |
+| 🖼️ | **Scan viewer** | Zoom, reset and fullscreen |
+| 🤖 | **AI suggestion** | Detection, possible class and score per class |
+| 🩺 | **Doctor review** | Agree, disagree or ask for further tests |
+| 📄 | **PDF reports** | Unreviewed reports carry a "NOT REVIEWED BY DOCTOR" watermark |
+| 🔑 | **Role-based access** | Checked by the backend on every request |
+| 🧾 | **Audit log** | Append-only record with CSV export |
+
+---
+
+## 🧱 Tech Stack
+
+| Layer | Tools |
+|---|---|
+| ⚡ Frontend | ![Next.js](https://img.shields.io/badge/Next.js-15-000000?logo=nextdotjs&logoColor=white) ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black) ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white) |
+| 🎨 Styling | ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3-06B6D4?logo=tailwindcss&logoColor=white) ![Radix UI](https://img.shields.io/badge/Radix_UI-primitives-161618?logo=radixui&logoColor=white) ![Lucide](https://img.shields.io/badge/Lucide-icons-F56565?logo=lucide&logoColor=white) |
+| 🔧 Backend | ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white) ![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white) ![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-2-D71F00?logo=sqlalchemy&logoColor=white) ![Pydantic](https://img.shields.io/badge/Pydantic-2-E92063?logo=pydantic&logoColor=white) |
+| 🗄️ Database | ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white) with Alembic migrations |
+| 🤖 ML | ![PyTorch](https://img.shields.io/badge/PyTorch-training-EE4C2C?logo=pytorch&logoColor=white) ![ONNX](https://img.shields.io/badge/ONNX_Runtime-inference-005CED?logo=onnx&logoColor=white) ![OpenCV](https://img.shields.io/badge/OpenCV-preprocessing-5C3EE8?logo=opencv&logoColor=white) |
+| 🔒 Auth | ![JWT](https://img.shields.io/badge/JWT-httpOnly_cookie-000000?logo=jsonwebtokens&logoColor=white) bcrypt password hashing |
+| 🧪 Testing | ![Pytest](https://img.shields.io/badge/Pytest-0A9EDC?logo=pytest&logoColor=white) ![Vitest](https://img.shields.io/badge/Vitest-6E9F18?logo=vitest&logoColor=white) ![Playwright](https://img.shields.io/badge/Playwright-2EAD33) |
+| ☁️ DevOps | ![Docker](https://img.shields.io/badge/Docker_Compose-2496ED?logo=docker&logoColor=white) ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-CI-2088FF?logo=githubactions&logoColor=white) |
+
+---
+
+## 📈 Model Performance
+
+MobileNetV2 (transfer learning), tested once on 1,056 held-out images.
+
+| Model | Accuracy | Macro F1 | ROC-AUC |
+|---|---|---|---|
+| Simple CNN baseline | 0.705 | 0.707 | 0.919 |
+| **MobileNetV2** | **0.975** | **0.975** | **0.998** |
+
+Dataset: [Brain Tumor MRI Dataset](https://www.kaggle.com/datasets/masoudnickparvar/brain-tumor-mri-dataset) by Masoud Nickparvar (CC BY 4.0).
+
+> The dataset has no patient IDs, so images from one patient may be in both training and test sets. Real hospital performance may be lower. See the [evaluation report](docs/evaluation-report.md).
+
+Model weights are not included in this repository. By default the app uses a **mock predictor** that ignores the image. See [ml/README.md](ml/README.md) to train and enable the real model.
+
+---
+
+## 🏗️ Architecture
+
+```mermaid
+flowchart LR
+  B[Browser] --> F[Next.js :3000]
+  F -->|/api| A[FastAPI :8000]
+  A --> DB[(PostgreSQL)]
+  A --> ML[ONNX / mock predictor]
+  A --> S[Private file storage]
+```
+
+---
+
+## 🔒 Privacy & Security
+
+- ✅ Images and PDFs are served only to signed-in users
+- ✅ Account lockout and per-IP login rate limit
+- ✅ Sessions expire after 30 idle minutes
+- ✅ Audit log cannot be updated or deleted
+- ✅ Secret scanning with detect-secrets before commit
+
+---
+
+## ⚡ Quick Start
+
+**Requirement:** Docker
 
 ```bash
-cp .env.example .env        # then change every value
+git clone https://github.com/naeemislamofficiall-dev/NeuroScan.git
+cd NeuroScan
+cp .env.example .env   # change every value
 docker compose up --build
 ```
 
-- App: http://localhost:3000 (log in with `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD`)
-- API docs: http://localhost:8000/api/docs
+Open http://localhost:3000 and sign in with `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD`.
 
-The backend container runs the Alembic migration and creates the first admin on start. Both are
-safe to repeat.
-
-## Run without Docker
+<details>
+<summary><b>💻 Run without Docker</b></summary>
 
 ```bash
-# backend (Python 3.11, needs a PostgreSQL URL in DATABASE_URL; SQLite also works for a quick try)
+# backend (Python 3.11)
 cd backend
 python3.11 -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt
-export JWT_SECRET=<32+ random chars> SEED_ADMIN_PASSWORD=<10+ chars, letter and number>
+export JWT_SECRET=<32+ random characters> SEED_ADMIN_PASSWORD=<10+ characters, letters and numbers>
 alembic upgrade head
 python -m scripts.seed_admin
 uvicorn app.main:app --reload
 
-# frontend
+# frontend (new terminal)
 cd frontend
 npm ci
 npm run dev
 ```
 
-## Test and lint
+</details>
+
+<details>
+<summary><b>🔧 Main environment variables</b></summary>
+
+| Variable | Purpose |
+|---|---|
+| `DATABASE_URL` | Database connection |
+| `JWT_SECRET` | Signs the session cookie (32+ characters) |
+| `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD` | First admin account |
+| `PREDICTOR_BACKEND` | `mock` or `onnx` |
+| `MODEL_PATH`, `MODEL_VERSION` | Trained model file and label |
+| `BACKEND_INTERNAL_URL` | Backend address used by the frontend |
+| `ENABLE_DOCS` | Set `true` to open `/api/docs` |
+
+</details>
+
+---
+
+## 🧪 Testing
 
 ```bash
-cd backend && pytest -q                          # auth, lockout, RBAC, storage, mock predictor
-black --check backend ml && ruff check backend ml --config backend/pyproject.toml
-cd frontend && npm run lint && npm run format:check && npm run typecheck && npm test && npm run build
-cd frontend && npm run e2e                       # needs the full stack running
-pre-commit install                               # black, ruff, eslint, prettier, detect-secrets
+cd backend && pytest -q
+cd frontend && npm run lint && npm run typecheck && npm test
+cd frontend && npm run e2e   # needs the full stack running
 ```
 
-`docs/api.md` is generated: `cd backend && python -m scripts.generate_api_docs`.
+---
 
-## Layout
-
-```
-frontend/   Next.js app            backend/    FastAPI app, alembic/, tests/
-ml/         training, inference    docs/       api, architecture, evaluation, manual
-deployment/ Dockerfiles, backup    storage/    uploads, overlays, PDFs (gitignored)
-```
-
-## Data rules
-
-- Public datasets only (Kaggle / Figshare). Never put real patient data in this repository,
-  in tests, in screenshots or in demos.
-- Never commit datasets, model weights (`*.onnx`, `*.pt`), DICOM/NIfTI files, `.env` or secrets.
-- Only load ONNX files you exported yourself. Never load unknown `.pkl` files.
-
-## Safety wording
-
-Use "Tumor suspected", "AI suggestion: Possible Glioma", "No tumor suspected by AI". Say
-"model score", not "probability". A test fails the build if forbidden phrases appear.
-
-## AI model
-
-`PREDICTOR_BACKEND=mock` (default) uses a fake predictor that ignores the image content. Never
-use it for real decisions. To use the trained model, put `classifier_v1.onnx` in `ml/models/`
-(see `ml/README.md` to train it on Colab) and set in `.env`:
+## 📁 Folder Structure
 
 ```
-PREDICTOR_BACKEND=onnx
-MODEL_PATH=/app/ml/models/classifier_v1.onnx
-MODEL_VERSION=classifier_v1
+frontend/     Next.js app
+backend/      FastAPI app, migrations, tests
+ml/           training and inference
+deployment/   Dockerfiles and backup script
+docs/         API, architecture, evaluation, user manual
 ```
 
-Then restart the backend. The result page shows the model version, so you can see which one ran.
-Evaluation numbers and their limits: `docs/evaluation-report.md`.
+---
 
-Patients, scan upload, analysis, protected image/heatmap files, review, re-analyze and the
-dashboard use the real backend. The frontend still shows sample data (with a banner) for
-endpoints that return `501`.
+## 🗺️ Limitations & Roadmap
 
-## Stubs and TODOs
+- [ ] Grad-CAM heatmap and tumor mask (buttons are disabled for now)
+- [ ] Duplicate patient and duplicate file warnings
+- [ ] CSRF token
+- [ ] Testing on real hospital MRI data
+- [ ] DICOM support and multi-factor authentication
 
-- Backend `501`: reports (list, download, generate PDF), admin users, audit log. `report_service.py` is a stub.
-- Backend TODO: duplicate patient warning, duplicate file warning.
-- ML: the exported ONNX returns scores only, so there is no heatmap yet. `gradcam.py` is a stub.
-- Search for `TODO` to find the rest.
+---
 
-## Known limitations
+<div align="center">
 
-- No trained model. The mock predictor returns fake results, never use it for real decisions.
-- Public datasets have no patient id, so patient-level splits are impossible and leakage may
-  exist. Models trained on them may perform worse on real hospital MRI.
-- The Grad-CAM heatmap is an attention map, not a tumor boundary.
-- After 5 wrong passwords an existing account is locked; unknown emails are never locked, so an
-  attacker could tell them apart after 5 tries. Add IP-based rate limiting before go-live.
-- No CSRF token. Protection is `SameSite=Lax` cookies and JSON-only writes; review before
-  deploying across sites.
-- Set `COOKIE_SECURE=true` behind HTTPS.
-- DICOM, segmentation, model registry and MFA are Phase 2.
+Built by [naeemislamofficiall-dev](https://github.com/naeemislamofficiall-dev)
+
+[⬆ Back to Top](#-neuroscan)
+
+</div>
