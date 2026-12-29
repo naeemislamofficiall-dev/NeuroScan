@@ -102,7 +102,7 @@ function handleSessionErrors(error: ApiError, path: string): void {
     window.location.assign("/login?expired=1");
   }
   if (error.status === HTTP_FORBIDDEN && error.code === "password_change_required") {
-    window.location.assign("/profile");
+    if (window.location.pathname !== "/profile") window.location.assign("/profile");
   }
 }
 
